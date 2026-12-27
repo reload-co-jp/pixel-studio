@@ -2,6 +2,7 @@ import { useCallback, useState } from "react"
 import type { Project } from "../../domain/project/project"
 import { FormDialog } from "../components/form-dialog"
 import { ErrorNotice, IssueList } from "../components/notices"
+import { ImportProjectDialog } from "../components/import-project-dialog"
 import { ProjectFormDialog } from "../components/project-form-dialog"
 import { Thumbnail } from "../components/thumbnail"
 import { projectHref, SETTINGS_HREF } from "../hooks/use-hash-route"
@@ -12,11 +13,12 @@ import { button, muted, notice, row, truncate } from "../styles/common.css"
 import * as styles from "./project-list-page.css"
 
 export const ProjectListPage = () => {
-  const { repository, storageLabel } = useRuntime()
+  const { repository, storageLabel, storageWarning } = useRuntime()
   const { data, error, loading, reload } = useLoad(
     useCallback((signal) => repository.list({ signal }), [repository]),
   )
   const [creating, setCreating] = useState(false)
+  const [importing, setImporting] = useState(false)
   const [deleting, setDeleting] = useState<Project>()
 
   return (
@@ -30,12 +32,20 @@ export const ProjectListPage = () => {
           <a className={button.normal} href={SETTINGS_HREF}>
             設定
           </a>
+          <button type="button" className={button.normal} onClick={() => setImporting(true)}>
+            ZIPを読み込む
+          </button>
           <button type="button" className={button.primary} onClick={() => setCreating(true)}>
             プロジェクトを作成
           </button>
         </div>
       </header>
 
+      {storageWarning && (
+        <p role="alert" className={notice.error}>
+          {storageWarning}
+        </p>
+      )}
       {error !== undefined && <ErrorNotice error={error} onRetry={reload} />}
       {data && <IssueList issues={data.issues} />}
       {loading && !data && <p role="status">プロジェクトを読み込み中…</p>}
@@ -85,6 +95,14 @@ export const ProjectListPage = () => {
           onSubmit={async (input) => {
             const project = await repository.create(input)
             window.location.hash = projectHref(project.id)
+          }}
+        />
+      )}
+      {importing && (
+        <ImportProjectDialog
+          onClose={() => {
+            setImporting(false)
+            reload()
           }}
         />
       )}

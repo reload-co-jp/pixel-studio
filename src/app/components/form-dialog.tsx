@@ -8,9 +8,11 @@ type Props = {
   submitLabel: string
   danger?: boolean
   canSubmit?: boolean
+  /** trueなら実行中もキャンセルでき、onSubmitに渡したsignalを中断する。 */
+  cancellable?: boolean
   children: ReactNode
   /** 成功したら呼び出し側でダイアログを閉じる。失敗時は入力を保ったまま再試行できる。 */
-  onSubmit: () => Promise<void>
+  onSubmit: (signal: AbortSignal) => Promise<void>
   onClose: () => void
 }
 
@@ -19,6 +21,7 @@ export const FormDialog = ({
   submitLabel,
   danger = false,
   canSubmit = true,
+  cancellable = false,
   children,
   onSubmit,
   onClose,
@@ -26,6 +29,13 @@ export const FormDialog = ({
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const { busy, error, submit } = useSubmit()
+  const controller = useRef<AbortController>(undefined)
+  const locked = busy && !cancellable
+  const cancel = (): void => {
+    if (locked) return
+    controller.current?.abort()
+    onClose()
+  }
 
   useEffect(() => {
     const element = ref.current
@@ -40,14 +50,15 @@ export const FormDialog = ({
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault()
-        if (!busy) onClose()
+        cancel()
       }}
     >
       <form
         className={stack}
         onSubmit={(event) => {
           event.preventDefault()
-          void submit(onSubmit)
+          const { signal } = (controller.current = new AbortController())
+          void submit(() => onSubmit(signal))
         }}
       >
         <h2 id={titleId}>{title}</h2>
@@ -58,7 +69,7 @@ export const FormDialog = ({
           </p>
         )}
         <div className={styles.actions}>
-          <button type="button" className={button.normal} disabled={busy} onClick={onClose}>
+          <button type="button" className={button.normal} disabled={locked} onClick={cancel}>
             キャンセル
           </button>
           <button

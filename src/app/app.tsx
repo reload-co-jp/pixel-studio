@@ -2,7 +2,7 @@ import { createRuntime } from "../infrastructure/runtime/runtime"
 import { ErrorNotice } from "./components/notices"
 import { processHref, type Route, useHashRoute } from "./hooks/use-hash-route"
 import { useLoad } from "./hooks/use-load"
-import { RuntimeContext } from "./hooks/use-runtime"
+import { ReloadRuntimeContext, RuntimeContext } from "./hooks/use-runtime"
 import { AnimatePage } from "./pages/animate-page"
 import { GeneratePage } from "./pages/generate-page"
 import { ProcessPage } from "./pages/process-page"
@@ -62,7 +62,9 @@ export const App = () => {
   if (!runtime) return <p role="status">起動中…</p>
   return (
     <RuntimeContext value={runtime}>
-      <Page route={route} />
+      <ReloadRuntimeContext value={reload}>
+        <Page route={route} />
+      </ReloadRuntimeContext>
     </RuntimeContext>
   )
 }

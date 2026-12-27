@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { ASSET_KINDS, type Asset, type AssetKind } from "../../domain/asset/asset"
 import { CharacterDialog } from "../components/character-dialog"
+import { ExportProjectDialog } from "../components/export-project-dialog"
 import { FormDialog } from "../components/form-dialog"
 import { ImportAssetDialog } from "../components/import-asset-dialog"
 import { NameDialog } from "../components/name-dialog"
@@ -18,7 +19,7 @@ import { ASSET_KIND_LABELS, formatDate } from "../labels"
 import { button, muted, notice, numeric, row, truncate } from "../styles/common.css"
 import * as styles from "./project-page.css"
 
-type OpenDialog = "edit" | "style" | "character" | "tileset" | "import" | "rename" | "delete"
+type OpenDialog = "edit" | "style" | "character" | "tileset" | "import" | "rename" | "delete" | "export"
 
 const describe = (asset: Asset): string =>
   asset.kind === "tileset"
@@ -42,6 +43,7 @@ export const ProjectPage = ({ id }: { id: string }) => {
   const [filter, setFilter] = useState<AssetKind>()
   const [selectedId, setSelectedId] = useState<string>()
   const [dialog, setDialog] = useState<OpenDialog>()
+  const [message, setMessage] = useState<string>()
 
   const loadedId = data?.project.id
   useEffect(() => {
@@ -79,6 +81,9 @@ export const ProjectPage = ({ id }: { id: string }) => {
         <button type="button" className={button.normal} onClick={() => setDialog("style")}>
           共通スタイル
         </button>
+        <button type="button" className={button.normal} onClick={() => setDialog("export")}>
+          ZIPで書き出す
+        </button>
         <button type="button" className={button.normal} onClick={() => setDialog("import")}>
           PNGを追加
         </button>
@@ -95,6 +100,12 @@ export const ProjectPage = ({ id }: { id: string }) => {
           {error !== undefined && <ErrorNotice error={error} onRetry={reload} />}
           <IssueList issues={issues} />
         </div>
+      )}
+
+      {message && (
+        <p role="status" className={styles.messages}>
+          {message}
+        </p>
       )}
 
       <div className={styles.workspace}>
@@ -246,6 +257,16 @@ export const ProjectPage = ({ id }: { id: string }) => {
           onSubmit={async (input, png) => {
             const asset = await repository.addAsset(project.id, input, png)
             window.location.hash = tilesHref(project.id, asset.id)
+          }}
+        />
+      )}
+      {dialog === "export" && (
+        <ExportProjectDialog
+          projectId={project.id}
+          onClose={close}
+          onSaved={(text) => {
+            setMessage(text)
+            close()
           }}
         />
       )}

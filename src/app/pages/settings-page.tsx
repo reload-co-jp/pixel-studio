@@ -1,15 +1,68 @@
 import { useEffect, useRef, useState } from "react"
 import { version } from "../../../package.json"
 import type { AiSettings } from "../../infrastructure/settings/settings-store"
+import { MAX_CANDIDATES } from "../../schemas/generation"
 import { PROVIDERS, selectModel } from "../../services/ai/providers"
 import { PROJECTS_HREF } from "../hooks/use-hash-route"
-import { useRuntime } from "../hooks/use-runtime"
+import { useReloadRuntime, useRuntime } from "../hooks/use-runtime"
 import { useSubmit } from "../hooks/use-submit"
 import { button, field, input, muted, notice, row, stack } from "../styles/common.css"
 import * as styles from "./settings-page.css"
 
+const WorkspaceSettings = () => {
+  const { workspace } = useRuntime()
+  const reload = useReloadRuntime()
+  const { busy, error, submit } = useSubmit()
+  if (!workspace) {
+    return (
+      <p className={muted}>
+        Web版の保存先は変えられません。プロジェクト画面の「ZIPで書き出す」で、控えを残してください。
+      </p>
+    )
+  }
+  return (
+    <>
+      <p className={muted}>
+        保存先を変えても、今あるプロジェクトは元の場所に残り、移動もコピーもしません。保存先を戻すと再び表示されます。移すときは、ZIPで書き出してから、新しい保存先で読み込んでください。
+      </p>
+      {error && (
+        <p role="alert" className={notice.error}>
+          {error}
+        </p>
+      )}
+      <div className={row}>
+        <button
+          type="button"
+          className={button.normal}
+          disabled={busy}
+          onClick={() =>
+            void submit(async () => {
+              if (await workspace.choose()) reload()
+            })
+          }
+        >
+          保存先を選ぶ
+        </button>
+        {!workspace.isDefault && (
+          <button
+            type="button"
+            className={button.normal}
+            disabled={busy}
+            onClick={() => {
+              workspace.reset()
+              reload()
+            }}
+          >
+            標準の保存先に戻す
+          </button>
+        )}
+      </div>
+    </>
+  )
+}
+
 export const SettingsPage = () => {
-  const { settings, storageLabel } = useRuntime()
+  const { settings, storageLabel, storageWarning } = useRuntime()
   const [values, setValues] = useState<AiSettings>(() => {
     const loaded = settings.load()
     return { ...loaded, model: selectModel(loaded).id }
@@ -86,6 +139,21 @@ export const SettingsPage = () => {
             暗号化せずに保存します。共用の端末では使わないでください。オフの場合は、アプリを閉じると消えます。
           </p>
         </div>
+        <h2>生成設定</h2>
+        <label className={field}>
+          最初に選ぶ候補数
+          <select
+            className={input}
+            value={values.candidateCount}
+            onChange={(event) => change({ candidateCount: Number(event.target.value) })}
+          >
+            {Array.from({ length: MAX_CANDIDATES }, (_, index) => index + 1).map((value) => (
+              <option key={value} value={value}>
+                {value}枚
+              </option>
+            ))}
+          </select>
+        </label>
         {error && (
           <p role="alert" className={notice.error}>
             {error}
@@ -116,12 +184,20 @@ export const SettingsPage = () => {
         </div>
       </form>
       <section className={stack}>
+        <h2>保存先</h2>
+        <p>{storageLabel}</p>
+        {storageWarning && (
+          <p role="alert" className={notice.error}>
+            {storageWarning}
+          </p>
+        )}
+        <WorkspaceSettings />
+      </section>
+      <section className={stack}>
         <h2>アプリケーション情報</h2>
         <dl className={styles.info}>
           <dt>バージョン</dt>
           <dd>{version}</dd>
-          <dt>プロジェクトの保存先</dt>
-          <dd>{storageLabel}</dd>
         </dl>
       </section>
     </main>

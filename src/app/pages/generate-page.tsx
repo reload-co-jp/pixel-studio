@@ -23,18 +23,17 @@ import { button, muted, notice, row, stack, truncate } from "../styles/common.cs
 import * as styles from "./generate-page.css"
 import * as layout from "./project-page.css"
 
-const DEFAULT_COUNT = 2
-
 const createDraft = async (
   repository: ProjectRepository,
   { project, style, palette }: ProjectContents,
   source: Asset | undefined,
+  count: number,
 ): Promise<GenerationDraft> => {
   const base = {
     prompt: "",
     targetSize: style.defaultCanvas,
     palette: palette.colors,
-    count: DEFAULT_COUNT,
+    count,
     references: [],
   }
   if (!source || source.kind === "tileset") {
@@ -58,6 +57,7 @@ const restoreDraft = async (
   repository: ProjectRepository,
   projectId: string,
   generation: Generation,
+  count: number,
 ): Promise<GenerationDraft> => {
   const images = await Promise.all(
     generation.references.map(async (path) => ({
@@ -74,7 +74,7 @@ const restoreDraft = async (
     targetSize,
     transparent,
     palette,
-    count: DEFAULT_COUNT,
+    count,
     source: editing ? { assetId: sourceAssetId, image: first } : null,
     references: editing ? rest : images,
   }
@@ -87,7 +87,7 @@ type OpenDialog =
 
 export const GeneratePage = ({ projectId, sourceAssetId }: Props) => {
   const { repository, generations, settings } = useRuntime()
-  const [{ provider, model: modelId, apiKey }] = useState(() => settings.load())
+  const [{ provider, model: modelId, apiKey, candidateCount }] = useState(() => settings.load())
   const model = selectModel({ provider, model: modelId })
   const { data, error, reload } = useLoad(
     useCallback(
@@ -95,9 +95,10 @@ export const GeneratePage = ({ projectId, sourceAssetId }: Props) => {
         const contents = await repository.load(projectId, { signal })
         const history = await generations.list(projectId, { signal })
         const source = contents.assets.find(({ id }) => id === sourceAssetId)
-        return { contents, history, draft: await createDraft(repository, contents, source) }
+        const draft = await createDraft(repository, contents, source, candidateCount)
+        return { contents, history, draft }
       },
-      [repository, generations, projectId, sourceAssetId],
+      [repository, generations, projectId, sourceAssetId, candidateCount],
     ),
   )
   const { running, generation, failure, start, show } = useGeneration(projectId)
@@ -257,7 +258,7 @@ export const GeneratePage = ({ projectId, sourceAssetId }: Props) => {
                       className={button.normal}
                       onClick={() =>
                         void restore(async () => {
-                          const draft = await restoreDraft(repository, projectId, item)
+                          const draft = await restoreDraft(repository, projectId, item, candidateCount)
                           setRestored((previous) => ({ key: (previous?.key ?? 0) + 1, draft }))
                         })
                       }

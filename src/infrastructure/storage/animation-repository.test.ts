@@ -92,7 +92,11 @@ test("キャラクター情報を更新しても、基準画像とアニメー�
 })
 
 test("書き出したファイルをexports/に保存する", async () => {
-  const exporter = createExporter(storage, (path) => path)
+  const exporter = createExporter(
+    storage,
+    (path) => path,
+    async () => undefined,
+  )
   const files = [{ name: "a.gif", mimeType: "image/gif", bytes: new Uint8Array([1]) }]
   expect(await exporter.save(projectId, animation.id, files)).toBe(
     `projects/${projectId}/exports/${animation.id}`,

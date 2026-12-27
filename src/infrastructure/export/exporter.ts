@@ -5,6 +5,8 @@ import type { StorageAdapter } from "../storage/storage-adapter"
 export type Exporter = {
   /** プロジェクトのexports/配下に書き出し、利用者に保存場所を伝える文章を返す。 */
   save(projectId: string, directory: string, files: readonly ExportedFile[]): Promise<string>
+  /** プロジェクトの外の、利用者が選んだ場所に渡す。取りやめた場合はundefinedを返す。 */
+  saveAs(file: ExportedFile): Promise<string | undefined>
 }
 
 /** 利用者が付けた名前を、どのOSでも使えるファイル名にする。 */
@@ -19,16 +21,18 @@ export const toFileName = (name: string): string =>
 export const createExporter = (
   storage: StorageAdapter,
   deliver: (path: string, files: readonly ExportedFile[]) => string,
+  saveAs: Exporter["saveAs"],
 ): Exporter => ({
   async save(projectId, directory, files) {
     const path = `${projectRoot(projectId)}/exports/${directory}`
     for (const { name, bytes } of files) await storage.writeFile(`${path}/${name}`, bytes)
     return deliver(path, files)
   },
+  saveAs,
 })
 
 /** ブラウザでは保存領域を直接開けないため、ダウンロードも行う。 */
-export const downloadFiles = (_: string, files: readonly ExportedFile[]): string => {
+export const downloadFiles = (files: readonly ExportedFile[]): string => {
   for (const { name, mimeType, bytes } of files) {
     const url = URL.createObjectURL(new Blob([bytes], { type: mimeType }))
     const link = document.createElement("a")

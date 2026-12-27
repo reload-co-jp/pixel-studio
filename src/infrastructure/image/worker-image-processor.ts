@@ -24,7 +24,7 @@ const run = (request: WorkerRequest, signal: AbortSignal): Promise<unknown> =>
     worker.onerror = (event) => {
       finish()
       reject(
-        new AppError("invalid-image", "画像処理を実行できませんでした。", { cause: event.error }),
+        new AppError("invalid-image", "処理を実行できませんでした。データが大きすぎる可能性があります。", { cause: event.error }),
       )
     }
     worker.postMessage(request)
@@ -46,4 +46,6 @@ export const createWorkerImageProcessor = (): ImageProcessor => ({
   putTile: delegate("putTile"),
   addRow: delegate("addRow"),
   inspectTileset: delegate("inspectTileset"),
+  packArchive: delegate("packArchive"),
+  unpackArchive: delegate("unpackArchive"),
 })

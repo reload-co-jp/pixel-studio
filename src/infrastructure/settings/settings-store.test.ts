@@ -21,7 +21,7 @@ beforeEach(() => {
   persistent = createStorage()
   session = createStorage()
 })
-const base = { provider: "gemini", model: "m", apiKey: " secret " } as const
+const base = { provider: "gemini", model: "m", apiKey: " secret ", candidateCount: 3 } as const
 
 test("保存を選んだAPIキーは、再起動後も残る", () => {
   createSettingsStore(persistent, session).save({ ...base, rememberKey: true })
@@ -43,4 +43,13 @@ test("保存を選ばないAPIキーは永続化せず、以前の保存分も�
 test("壊れた設定は既定値として扱う", () => {
   persistent.setItem("pixel-studio:settings", "{")
   expect(createSettingsStore(persistent, session).load()).toMatchObject({ provider: "gemini", apiKey: "" })
+})
+
+test("候補数のない以前の設定も読み込む", () => {
+  const previous = { schemaVersion: 1, provider: "gemini", model: "m" }
+  persistent.setItem("pixel-studio:settings", JSON.stringify(previous))
+  expect(createSettingsStore(persistent, session).load()).toMatchObject({
+    model: "m",
+    candidateCount: 2,
+  })
 })
