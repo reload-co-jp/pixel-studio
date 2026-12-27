@@ -1,0 +1,204 @@
+import { useCallback, useEffect, useState } from "react"
+import { ASSET_KINDS, type Asset, type AssetKind } from "../../domain/asset/asset"
+import { FormDialog } from "../components/form-dialog"
+import { ImportAssetDialog } from "../components/import-asset-dialog"
+import { ErrorNotice, IssueList } from "../components/notices"
+import { PixelPreview } from "../components/pixel-preview"
+import { ProjectFormDialog } from "../components/project-form-dialog"
+import { RenameDialog } from "../components/rename-dialog"
+import { Thumbnail } from "../components/thumbnail"
+import { PROJECTS_HREF } from "../hooks/use-hash-route"
+import { useLoad } from "../hooks/use-load"
+import { useRuntime } from "../hooks/use-runtime"
+import { ASSET_KIND_LABELS, formatDate } from "../labels"
+import { button, muted, notice, numeric, row, truncate } from "../styles/common.css"
+import * as styles from "./project-page.css"
+
+type OpenDialog = "edit" | "import" | "rename" | "delete"
+
+const describe = (asset: Asset): string =>
+  asset.kind === "tileset"
+    ? `${asset.size.width}×${asset.size.height}・タイル${asset.tileSize}px`
+    : `${asset.size.width}×${asset.size.height}`
+
+export const ProjectPage = ({ id }: { id: string }) => {
+  const { repository } = useRuntime()
+  const { data, error, loading, reload } = useLoad(
+    useCallback((signal) => repository.load(id, { signal }), [repository, id]),
+  )
+  const [filter, setFilter] = useState<AssetKind>()
+  const [selectedId, setSelectedId] = useState<string>()
+  const [dialog, setDialog] = useState<OpenDialog>()
+
+  const loadedId = data?.project.id
+  useEffect(() => {
+    // 並び順の記録に失敗しても編集には影響しないため、利用者には通知しない。
+    if (loadedId) repository.markOpened(loadedId).catch(() => undefined)
+  }, [repository, loadedId])
+
+  if (!data) {
+    return (
+      <main className={styles.messages}>
+        <a className={styles.back} href={PROJECTS_HREF}>
+          プロジェクト一覧へ
+        </a>
+        {error !== undefined && <ErrorNotice error={error} onRetry={reload} />}
+        {loading && <p role="status">プロジェクトを読み込み中…</p>}
+      </main>
+    )
+  }
+
+  const { project, assets, issues } = data
+  const visible = filter ? assets.filter(({ kind }) => kind === filter) : assets
+  const selected = visible.find((asset) => asset.id === selectedId) ?? visible[0]
+  const close = (): void => setDialog(undefined)
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <a className={styles.back} href={PROJECTS_HREF}>
+          プロジェクト一覧へ
+        </a>
+        <h1 className={`${styles.title} ${truncate}`}>{project.name}</h1>
+        <button type="button" className={button.normal} onClick={() => setDialog("edit")}>
+          プロジェクト情報
+        </button>
+        <button type="button" className={button.primary} onClick={() => setDialog("import")}>
+          PNGを追加
+        </button>
+      </header>
+
+      {(error !== undefined || issues.length > 0) && (
+        <div className={styles.messages}>
+          {error !== undefined && <ErrorNotice error={error} onRetry={reload} />}
+          <IssueList issues={issues} />
+        </div>
+      )}
+
+      <div className={styles.workspace}>
+        <aside className={styles.sidebar} aria-label="素材一覧">
+          <div className={styles.filters} role="group" aria-label="カテゴリ">
+            {[undefined, ...ASSET_KINDS].map((kind) => (
+              <button
+                key={kind ?? "all"}
+                type="button"
+                className={styles.filter}
+                aria-pressed={filter === kind}
+                onClick={() => setFilter(kind)}
+              >
+                {kind ? ASSET_KIND_LABELS[kind] : "すべて"}{" "}
+                {kind ? assets.filter((asset) => asset.kind === kind).length : assets.length}
+              </button>
+            ))}
+          </div>
+          <ul className={styles.assetList}>
+            {visible.map((asset) => (
+              <li key={asset.id}>
+                <button
+                  type="button"
+                  className={styles.assetItem}
+                  aria-current={asset === selected}
+                  onClick={() => setSelectedId(asset.id)}
+                >
+                  <Thumbnail projectId={project.id} path={asset.image} />
+                  <span className={styles.assetLabel}>
+                    <span className={truncate}>{asset.name}</span>
+                    <span className={`${muted} ${truncate}`}>
+                      {ASSET_KIND_LABELS[asset.kind]}・{describe(asset)}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </aside>
+
+        {selected ? (
+          <main className={styles.main}>
+            <PixelPreview key={selected.id} projectId={project.id} asset={selected} />
+            <section className={styles.details} aria-label="素材詳細">
+              <div className={styles.detailText}>
+                <h2>{selected.name}</h2>
+                <p className={muted}>
+                  {ASSET_KIND_LABELS[selected.kind]}・
+                  <span className={numeric}>{describe(selected)}</span>・
+                  {formatDate(selected.createdAt)}作成
+                </p>
+              </div>
+              <div className={row}>
+                <button type="button" className={button.normal} onClick={() => setDialog("rename")}>
+                  名前を変更
+                </button>
+                <button type="button" className={button.danger} onClick={() => setDialog("delete")}>
+                  削除
+                </button>
+              </div>
+            </section>
+          </main>
+        ) : (
+          <main className={notice.empty}>
+            <p>
+              {filter
+                ? `${ASSET_KIND_LABELS[filter]}の素材はまだありません。`
+                : "素材はまだありません。PNG画像を追加するとここに表示されます。"}
+            </p>
+          </main>
+        )}
+      </div>
+
+      {dialog === "edit" && (
+        <ProjectFormDialog
+          title="プロジェクト情報"
+          submitLabel="保存"
+          initial={project}
+          onClose={close}
+          onSubmit={async (input) => {
+            await repository.update(project.id, input)
+            close()
+            reload()
+          }}
+        />
+      )}
+      {dialog === "import" && (
+        <ImportAssetDialog
+          initialKind={filter ?? "character"}
+          onClose={close}
+          onSubmit={async (input, png) => {
+            const asset = await repository.addAsset(project.id, input, png)
+            // 追加した素材が絞り込みで隠れないようにする。
+            if (filter) setFilter(asset.kind)
+            setSelectedId(asset.id)
+            close()
+            reload()
+          }}
+        />
+      )}
+      {dialog === "rename" && selected && (
+        <RenameDialog
+          initialName={selected.name}
+          onClose={close}
+          onSubmit={async (name) => {
+            await repository.renameAsset(project.id, selected, name)
+            close()
+            reload()
+          }}
+        />
+      )}
+      {dialog === "delete" && selected && (
+        <FormDialog
+          title="素材を削除"
+          submitLabel="削除する"
+          danger
+          onClose={close}
+          onSubmit={async () => {
+            await repository.removeAsset(project.id, selected)
+            close()
+            reload()
+          }}
+        >
+          <p>「{selected.name}」を削除します。元に戻せません。</p>
+        </FormDialog>
+      )}
+    </div>
+  )
+}
