@@ -30,6 +30,8 @@ export type CharacterTraits = Pick<
   "appearance" | "palette" | "stylePrompt"
 >
 
+export type CharacterInput = CharacterTraits & { description: string }
+
 export type AssetInput = { name: string; description?: string; size: Size } & (
   | ({ kind: "character" } & Partial<CharacterTraits>)
   | { kind: "object" | "background" }
@@ -56,7 +58,6 @@ export const createAsset = (input: AssetInput, now: Date): Asset => {
         appearance: input.appearance ?? "",
         palette: input.palette ?? [],
         stylePrompt: input.stylePrompt ?? "",
-        animations: [],
       }
     case "object":
       return { ...base, kind: "object" }

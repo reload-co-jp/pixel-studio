@@ -32,10 +32,12 @@ projects/<project-id>/
 ├── project.json
 ├── style/{style,palette}.json
 ├── characters/<id>/{character.json,base.png}
+│   └── animations/<id>/{animation.json,frame-NNN.png,frame-NNN-2.png}
 ├── objects/<id>/{object.json,image.png}
 ├── backgrounds/<id>/{background.json,image.png}
 ├── tilesets/<id>/{tileset.json,tileset.png}
-└── history/<id>/{generation.json,reference-N.*,candidate-N.png}
+├── history/<id>/{generation.json,reference-N.*,candidate-N.png}
+└── exports/<animation-id>/{名前.gif,名前.png,名前.json}
 ```
 
 - すべてのJSONが`schemaVersion`を持ちます。アプリより新しいバージョンのファイルは開かず、更新を促します。
@@ -43,7 +45,7 @@ projects/<project-id>/
 - `project.json`は素材の一覧を持ちません。各素材のディレクトリにあるJSONを唯一の情報源とし、不整合を防ぎます。
 - IDはフォルダー名と一致している必要があります。
 - 一部のJSONが壊れていても、残りは読み込みます。読み込めなかったファイルは画面に表示し、変更しません。
-- アニメーション（`animation.json`）はスキーマだけを定義しています。保存処理はPhase 4で追加します。
+- アニメーションの一覧も`character.json`には持たず、`animations/`配下のJSONから読み取ります。
 
 ## AI生成
 
@@ -80,9 +82,24 @@ GeminiはInteractions APIを直接呼び出します。`Api-Revision`ヘッダ�
 
 縮小方法の既定は、1マスの中で最も多い色を採用する方法です。AIの画像は、ドットの境目がマス目とずれることや、境目がにじむことが多いためです。
 
-画面からは`ImageProcessor`を通してWeb Workerで実行し、UIスレッドを止めません。条件を変えると、実行中のWorkerを停止して処理し直します。
+時間のかかる処理は`IMAGE_TASKS`（`image-processor.ts`）に登録します。画面からは`ImageProcessor`を通してWeb Workerで実行し、UIスレッドを止めません。条件を変えると、実行中のWorkerを停止して処理し直します。
 
 整形の結果は常に新しい素材として保存し、元の候補や素材は変更しません。
+
+## アニメーション
+
+フレームは1枚ずつ生成します。一部だけの再生成や、失敗した分だけの再試行ができるようにするためです。
+
+1. 画像のないフレームだけを持つ`animation.json`を先に保存する。途中で終了しても、残りを後から生成できる。
+2. `buildFramePrompt`が、動作のプリセット（`ACTION_PRESETS`）からフレームごとのポーズを指示する。
+3. `normalizeFrame`が、背景の除去・縮小・基準画像の配色への変換・位置合わせを行う。
+4. 1枚できるごとに保存する。
+
+位置合わせでは、基準画像と最もよく重なる位置を探します。武器を振る動作などで外接する範囲が変わっても、体の位置がずれにくくなります。大きさは自動では変えません。しゃがむ動作などと区別できないためで、基準画像と高さが大きく違うフレームは画面に警告を表示します。
+
+再生成した画像は`variants`に追加し、前の画像も残します。位置の調整は`offsetX`・`offsetY`に記録し、再生と書き出しのときに反映します。
+
+書き出したファイルは`exports/`に保存します。Web版では、あわせてダウンロードします。GIFの時間は10ミリ秒単位のため、累計がFPSに合うようにフレームごとに割り振ります。
 
 ## タイルの接続ルール
 

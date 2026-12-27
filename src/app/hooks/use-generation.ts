@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import type { Generation, GenerationInput, ReferenceImage } from "../../domain/generation/generation"
 import { enlargeReference } from "../../services/ai/enlarge-reference"
 import { generateCandidates } from "../../services/ai/generate-candidates"
 import type { AiProvider } from "../../services/ai/provider"
 import { toUserMessage } from "../../shared/errors"
 import { useRuntime } from "./use-runtime"
+import { useUnloadWarning } from "./use-unload-warning"
 
 export type GenerationJob = {
   provider: AiProvider
@@ -29,14 +30,7 @@ type State = {
 export const useGeneration = (projectId: string) => {
   const { generations } = useRuntime()
   const [state, setState] = useState<State>({})
-  const running = state.running !== undefined
-
-  useEffect(() => {
-    if (!running) return
-    const warn = (event: BeforeUnloadEvent): void => event.preventDefault()
-    window.addEventListener("beforeunload", warn)
-    return () => window.removeEventListener("beforeunload", warn)
-  }, [running])
+  useUnloadWarning(state.running !== undefined)
 
   const start = async (job: GenerationJob): Promise<void> => {
     const { provider, engine, input, prompt, references, count } = job

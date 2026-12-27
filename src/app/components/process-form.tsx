@@ -4,6 +4,7 @@ import type { ProcessOptions } from "../../services/image/process-image"
 import type { ResizeFit, ResizeMethod } from "../../services/image/resize"
 import { field, input, muted, row } from "../styles/common.css"
 import * as styles from "./generation-form.css"
+import { NumberField } from "./number-field"
 import { PaletteField } from "./palette-field"
 import { isValidTargetSize, SizeFields } from "./size-fields"
 
@@ -66,32 +67,6 @@ const Select = <T extends string>({
         </option>
       ))}
     </select>
-  </label>
-)
-
-const NumberField = ({
-  label,
-  value,
-  min,
-  max,
-  onChange,
-}: {
-  label: string
-  value: number
-  min: number
-  max: number
-  onChange: (value: number) => void
-}) => (
-  <label className={field}>
-    {label}
-    <input
-      className={input}
-      type="number"
-      min={min}
-      max={max}
-      value={Number.isNaN(value) ? "" : value}
-      onChange={(event) => onChange(event.target.valueAsNumber)}
-    />
   </label>
 )
 

@@ -1,6 +1,7 @@
-import { AppError, isAbortError, toUserMessage } from "../../shared/errors"
-import { readPngSize } from "../image/png-info"
 import type { Size } from "../../domain/asset/asset"
+import { runTasks } from "../../shared/run-tasks"
+import { readPngSize } from "../image/png-info"
+import { describeErrors } from "./describe-errors"
 import type { AiProvider, ImageRequest } from "./provider"
 
 type Options = {
@@ -24,28 +25,17 @@ export const generateCandidates = async ({
   onCandidate,
 }: Options): Promise<{ failed: number; reasons: string[] }> => {
   let queue: Promise<unknown> = Promise.resolve()
-  const results = await Promise.allSettled(
-    Array.from({ length: count }, async () => {
-      const png = await provider.generateImage(request, signal)
-      const size = readPngSize(png)
-      const task = queue.then(() => onCandidate(png, size))
-      queue = task.catch(() => undefined)
-      await task
-    }),
-  )
-  const errors = results.flatMap((result): unknown[] =>
-    result.status === "rejected" && !isAbortError(result.reason) ? [result.reason] : [],
-  )
-  return {
-    failed: errors.length,
-    reasons: [
-      ...new Set(
-        errors.map((error) =>
-          error instanceof AppError && error.code === "invalid-image"
-            ? "AIがPNGではない画像を返しました。再試行してください。"
-            : toUserMessage(error),
-        ),
-      ),
-    ],
+  const generate = async (): Promise<void> => {
+    const png = await provider.generateImage(request, signal)
+    const size = readPngSize(png)
+    const task = queue.then(() => onCandidate(png, size))
+    queue = task.catch(() => undefined)
+    await task
   }
+  const failures = await runTasks(
+    Array.from({ length: count }, () => generate),
+    count,
+    signal,
+  )
+  return { failed: failures.length, reasons: describeErrors(failures.map(({ error }) => error)) }
 }

@@ -4,8 +4,9 @@ import { type Generation, referenceMimeType } from "../../domain/generation/gene
 import type { ProjectContents } from "../../domain/project/project"
 import type { ProjectRepository } from "../../infrastructure/storage/project-repository"
 import { MAX_PROMPT_LENGTH } from "../../schemas/generation"
-import { buildPrompt } from "../../services/ai/prompt/build-prompt"
+import { buildPrompt, describeCharacter } from "../../services/ai/prompt/build-prompt"
 import { PROVIDERS, selectModel } from "../../services/ai/providers"
+import { ApiKeyNotice } from "../components/api-key-notice"
 import { CandidateGrid } from "../components/candidate-grid"
 import { FormDialog } from "../components/form-dialog"
 import { type GenerationDraft, GenerationForm } from "../components/generation-form"
@@ -136,10 +137,7 @@ export const GeneratePage = ({ projectId, sourceAssetId }: Props) => {
       count,
       prompt: buildPrompt(input, {
         projectStyle: style.prompt,
-        characterNotes:
-          character?.kind === "character"
-            ? [character.appearance, character.stylePrompt].filter(Boolean).join("\n")
-            : "",
+        characterNotes: character ? describeCharacter(character) : "",
         referenceCount: references.length,
       }).slice(0, MAX_PROMPT_LENGTH * 4),
     })
@@ -170,12 +168,7 @@ export const GeneratePage = ({ projectId, sourceAssetId }: Props) => {
         </aside>
         <main className={styles.results}>
           {apiKey === "" && (
-            <p role="alert" className={notice.error}>
-              生成にはAPIキーが必要です。
-              <a className={layout.back} href={SETTINGS_HREF}>
-                設定画面でAPIキーを登録
-              </a>
-            </p>
+            <ApiKeyNotice />
           )}
           {error !== undefined && <ErrorNotice error={error} onRetry={reload} />}
           {running && (

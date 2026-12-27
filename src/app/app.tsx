@@ -3,6 +3,7 @@ import { ErrorNotice } from "./components/notices"
 import { processHref, type Route, useHashRoute } from "./hooks/use-hash-route"
 import { useLoad } from "./hooks/use-load"
 import { RuntimeContext } from "./hooks/use-runtime"
+import { AnimatePage } from "./pages/animate-page"
 import { GeneratePage } from "./pages/generate-page"
 import { ProcessPage } from "./pages/process-page"
 import { ProjectListPage } from "./pages/project-list-page"
@@ -23,6 +24,14 @@ const Page = ({ route }: { route: Route }) => {
           key={`${route.projectId}/${route.sourceAssetId}`}
           projectId={route.projectId}
           sourceAssetId={route.sourceAssetId}
+        />
+      )
+    case "animate":
+      return (
+        <AnimatePage
+          key={route.characterId}
+          projectId={route.projectId}
+          characterId={route.characterId}
         />
       )
     case "process":

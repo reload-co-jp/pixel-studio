@@ -58,12 +58,18 @@ describe("tileset", () => {
 describe("animation", () => {
   const animation = {
     schemaVersion: 1,
-    id: "idle",
+    id: "idle-1",
+    createdAt: now.toISOString(),
     name: "Idle",
+    action: "idle",
+    description: "",
     fps: 8,
     loop: true,
     canvas: { width: 32, height: 32 },
-    frames: [{ image: "characters/a/animations/idle/frame-001.png" }],
+    frames: [
+      { image: "a/frame-001.png", variants: ["a/frame-001.png"], offsetX: 0, offsetY: -1 },
+      { image: null, variants: [], offsetX: 0, offsetY: 0 },
+    ],
   }
 
   test("正しい値を受け入れる", () => {
@@ -73,7 +79,8 @@ describe("animation", () => {
   test.each([
     { fps: 0 },
     { frames: [] },
-    { frames: [{ image: "../secret.png" }] },
+    { frames: [{ image: null, variants: ["../secret.png"], offsetX: 0, offsetY: 0 }] },
+    { frames: [{ image: "a.png", variants: [], offsetX: 0, offsetY: 0 }] },
     { canvas: { width: 0, height: 32 } },
   ])("%j を拒否する", (invalid) => {
     expect(animationSchema.safeParse({ ...animation, ...invalid }).success).toBe(false)

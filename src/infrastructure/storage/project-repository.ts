@@ -6,6 +6,7 @@ import {
   assetDirectory,
   type AssetInput,
   type AssetKind,
+  type CharacterInput,
   createAsset,
 } from "../../domain/asset/asset"
 import {
@@ -51,6 +52,7 @@ export type ProjectRepository = {
   remove(id: string): Promise<void>
   addAsset(projectId: string, input: AssetInput, png: Uint8Array): Promise<Asset>
   renameAsset(projectId: string, asset: AssetRef, name: string): Promise<Asset>
+  updateCharacter(projectId: string, id: string, input: CharacterInput): Promise<void>
   removeAsset(projectId: string, asset: AssetRef): Promise<void>
   /** pathはプロジェクトルートからの相対パス。 */
   readImage(projectId: string, path: string): Promise<Uint8Array<ArrayBuffer>>
@@ -250,6 +252,21 @@ export const createProjectRepository = (
       await writeAsset(projectId, asset)
       await touch(projectId)
       return asset
+    },
+
+    async updateCharacter(projectId, id, input) {
+      const asset = await readAsset(projectId, { kind: "character", id })
+      if (asset.kind !== "character") return
+      const { description, appearance, stylePrompt, palette } = input
+      await writeAsset(projectId, {
+        ...asset,
+        description,
+        appearance,
+        stylePrompt,
+        palette,
+        updatedAt: now().toISOString(),
+      })
+      await touch(projectId)
     },
 
     async removeAsset(projectId, { kind, id }) {

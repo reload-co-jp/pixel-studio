@@ -81,7 +81,7 @@ test("一部が失敗しても、成功した候補を残して理由を返す",
     new Uint8Array([0xff, 0xd8]),
   ])
   expect(outcome.failed).toBe(3)
-  expect(outcome.reasons).toEqual(["混み合っています", expect.stringContaining("PNGではない")])
+  expect(outcome.reasons).toEqual(["混み合っています", expect.stringContaining("PNGとして読み取れない")])
   expect((await generations.list(projectId)).generations[0]?.candidates).toHaveLength(1)
 })
 

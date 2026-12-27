@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { ASSET_KINDS, type Asset, type AssetKind } from "../../domain/asset/asset"
+import { CharacterDialog } from "../components/character-dialog"
 import { FormDialog } from "../components/form-dialog"
 import { ImportAssetDialog } from "../components/import-asset-dialog"
 import { NameDialog } from "../components/name-dialog"
@@ -8,7 +9,7 @@ import { PixelPreview } from "../components/pixel-preview"
 import { ProjectFormDialog } from "../components/project-form-dialog"
 import { StyleDialog } from "../components/style-dialog"
 import { Thumbnail } from "../components/thumbnail"
-import { generateHref, processHref, PROJECTS_HREF } from "../hooks/use-hash-route"
+import { animateHref, generateHref, processHref, PROJECTS_HREF } from "../hooks/use-hash-route"
 import { useImageUrl } from "../hooks/use-image-url"
 import { useLoad } from "../hooks/use-load"
 import { useRuntime } from "../hooks/use-runtime"
@@ -16,7 +17,7 @@ import { ASSET_KIND_LABELS, formatDate } from "../labels"
 import { button, muted, notice, numeric, row, truncate } from "../styles/common.css"
 import * as styles from "./project-page.css"
 
-type OpenDialog = "edit" | "style" | "import" | "rename" | "delete"
+type OpenDialog = "edit" | "style" | "character" | "import" | "rename" | "delete"
 
 const describe = (asset: Asset): string =>
   asset.kind === "tileset"
@@ -136,6 +137,7 @@ export const ProjectPage = ({ id }: { id: string }) => {
             <section className={styles.details} aria-label="素材詳細">
               <div className={styles.detailText}>
                 <h2>{selected.name}</h2>
+                {selected.description && <p>{selected.description}</p>}
                 <p className={muted}>
                   {ASSET_KIND_LABELS[selected.kind]}・
                   <span className={numeric}>{describe(selected)}</span>・
@@ -143,6 +145,23 @@ export const ProjectPage = ({ id }: { id: string }) => {
                 </p>
               </div>
               <div className={row}>
+                {selected.kind === "character" && (
+                  <>
+                    <a
+                      className={button.primary}
+                      href={animateHref(project.id, selected.id)}
+                    >
+                      アニメーション
+                    </a>
+                    <button
+                      type="button"
+                      className={button.normal}
+                      onClick={() => setDialog("character")}
+                    >
+                      キャラクター情報
+                    </button>
+                  </>
+                )}
                 {selected.kind !== "tileset" && (
                   <>
                     <a className={button.normal} href={generateHref(project.id, selected.id)}>
@@ -201,6 +220,17 @@ export const ProjectPage = ({ id }: { id: string }) => {
           }}
         />
       )}
+      {dialog === "character" && selected?.kind === "character" && (
+        <CharacterDialog
+          character={selected}
+          onClose={close}
+          onSubmit={async (input) => {
+            await repository.updateCharacter(project.id, selected.id, input)
+            close()
+            reload()
+          }}
+        />
+      )}
       {dialog === "import" && (
         <ImportAssetDialog
           initialKind={filter ?? "character"}
@@ -240,7 +270,7 @@ export const ProjectPage = ({ id }: { id: string }) => {
             reload()
           }}
         >
-          <p>「{selected.name}」を削除します。元に戻せません。</p>
+          <p>「{selected.name}」{selected.kind === "character" && "と、そのアニメーションすべて"}を削除します。元に戻せません。</p>
         </FormDialog>
       )}
     </div>

@@ -21,6 +21,7 @@
     "@tauri-apps/plugin-fs": "^2.8.0",
     "@vanilla-extract/css": "^1.21.3",
     "fast-png": "^8.0.0",
+    "gifenc": "^1.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"

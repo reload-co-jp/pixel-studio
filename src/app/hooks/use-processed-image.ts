@@ -21,7 +21,7 @@ export const useProcessedImage = (png: Uint8Array, options: ProcessOptions | und
     const { signal } = controller
     // 入力やスライダー操作の途中では処理を始めない。
     const timer = setTimeout(() => {
-      images.process(png, options, signal).then(
+      images.processImage(png, options, signal).then(
         (result) => {
           if (!signal.aborted) setState({ options, result })
         },

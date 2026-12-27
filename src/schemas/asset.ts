@@ -24,15 +24,13 @@ const assetFields = {
   size: sizeSchema,
 }
 
-/** characters/<id>/character.json */
+/** characters/<id>/character.json。アニメーションはanimations/配下のJSONを唯一の情報源とする。 */
 export const characterSchema = z.object({
   ...assetFields,
   kind: z.literal("character"),
   appearance: z.string().max(4000),
   palette: z.array(colorSchema).max(256),
   stylePrompt: z.string().max(4000),
-  /** animations/配下のディレクトリ名。表示順を表す。 */
-  animations: z.array(idSchema),
 })
 
 /** objects/<id>/object.json */

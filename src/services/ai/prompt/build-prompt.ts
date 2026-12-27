@@ -1,3 +1,4 @@
+import type { Asset } from "../../../domain/asset/asset"
 import type { GenerationInput, GenerationKind } from "../../../domain/generation/generation"
 
 const SUBJECTS: Record<GenerationKind, string> = {
@@ -6,6 +7,12 @@ const SUBJECTS: Record<GenerationKind, string> = {
   object: "a single game object sprite, centered, entirely inside the frame with a small margin",
   background: "a game background scene that fills the whole frame, without characters or UI",
 }
+
+/** 生成に引き継ぐ、キャラクターの外見とスタイル。 */
+export const describeCharacter = (asset: Asset): string =>
+  asset.kind === "character"
+    ? [asset.appearance, asset.stylePrompt].filter(Boolean).join("\n")
+    : ""
 
 export type PromptContext = {
   /** プロジェクト共通のスタイル。 */
