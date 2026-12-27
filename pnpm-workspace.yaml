@@ -1,0 +1,3 @@
+# esbuildのインストール時の処理は、起動を速くするためのもので、実行しなくても動作する。
+ignoredBuiltDependencies:
+  - esbuild

@@ -27,33 +27,37 @@ APIキーはプロジェクトのデータには含まれません。標準で�
 
 ## 開発
 
-Node.js 22.12以上が必要です。
+Node.js 22.12以上とpnpmが必要です。pnpmのバージョンは`package.json`の`packageManager`で固定しています。Corepackを有効にすると、指定のバージョンが使われます。
 
 ```bash
-npm install
+corepack enable
 ```
 
 ```bash
-npm run dev
+pnpm install
+```
+
+```bash
+pnpm dev
 ```
 
 デスクトップ版の起動には、Rustと[Tauriの前提パッケージ](https://v2.tauri.app/start/prerequisites/)も必要です。
 
 ```bash
-npm run tauri dev
+pnpm tauri dev
 ```
 
 | コマンド | 内容 |
 | --- | --- |
-| `npm test` | Vitestによるテスト |
-| `npm run typecheck` | 型検査 |
-| `npm run lint` | oxlintによる静的検査 |
-| `npm run build` | Web版のビルド（`dist/`） |
-| `npm run tauri build` | デスクトップ版のビルド（`src-tauri/target/release/bundle/`） |
+| `pnpm test` | Vitestによるテスト |
+| `pnpm typecheck` | 型検査 |
+| `pnpm lint` | oxlintによる静的検査 |
+| `pnpm build` | Web版のビルド（`dist/`） |
+| `pnpm tauri build` | デスクトップ版のビルド（`src-tauri/target/release/bundle/`） |
 
 ## 配布
 
-Web版は、`npm run build`で作った`dist/`を静的ファイルとして配信します。サブディレクトリにも配置できます。
+Web版は、`pnpm build`で作った`dist/`を静的ファイルとして配信します。サブディレクトリにも配置できます。
 
 デスクトップ版は、配布先と同じOSでビルドします。GitHub Actionsの`build`ワークフロー（`.github/workflows/build.yml`）を手動で実行すると、Web版と、Windows・macOS・Linux版をまとめて作れます。手動で実行するには、ワークフローのファイルがデフォルトブランチにある必要があります。
 
