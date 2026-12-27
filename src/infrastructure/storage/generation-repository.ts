@@ -25,8 +25,17 @@ export type GenerationRepository = {
     references: readonly ReferenceImage[],
   ): Promise<Generation>
   addCandidate(projectId: string, id: string, png: Uint8Array, size: Size): Promise<Generation>
-  /** 候補を新しい素材として保存する。既存の素材は変更しない。 */
-  saveAsAsset(projectId: string, id: string, index: number, name: string): Promise<Asset>
+  /**
+   * 候補を新しい素材として保存する。既存の素材と、履歴に残る元の候補は変更しない。
+   * 整形した場合は、その結果をprocessedに渡す。
+   */
+  saveAsAsset(
+    projectId: string,
+    id: string,
+    index: number,
+    name: string,
+    processed?: { png: Uint8Array; size: Size },
+  ): Promise<Asset>
   remove(projectId: string, id: string): Promise<void>
 }
 
@@ -97,21 +106,21 @@ export const createGenerationRepository = (
       return updated
     },
 
-    async saveAsAsset(projectId, id, index, name) {
+    async saveAsAsset(projectId, id, index, name, processed) {
       const generation = await read(projectId, id)
       const candidate = generation.candidates[index]
       if (!candidate) throw new AppError("not-found", "選択した候補が見つかりません。")
       const base = {
         name,
         description: generation.prompt.slice(0, 2000),
-        size: candidate.size,
+        size: processed?.size ?? candidate.size,
       }
       const asset = await projects.addAsset(
         projectId,
         generation.kind === "character"
           ? { ...base, kind: "character", palette: generation.palette }
           : { ...base, kind: generation.kind },
-        await projects.readImage(projectId, candidate.image),
+        processed?.png ?? (await projects.readImage(projectId, candidate.image)),
       )
       await write(projectId, {
         ...generation,

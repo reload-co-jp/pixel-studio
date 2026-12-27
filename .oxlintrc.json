@@ -10,6 +10,7 @@
     "react/exhaustive-effect-dependencies": "off",
     "import/no-unassigned-import": "off",
     "unicorn/consistent-function-scoping": "off",
+    "unicorn/require-post-message-target-origin": "off",
     "unicorn/prefer-add-event-listener": "off"
   },
   "ignorePatterns": ["dist", "src-tauri"]

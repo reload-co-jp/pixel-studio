@@ -1,4 +1,6 @@
 import { isTauri } from "@tauri-apps/api/core"
+import type { ImageProcessor } from "../../services/image/image-processor"
+import { createWorkerImageProcessor } from "../image/worker-image-processor"
 import { createSettingsStore, type SettingsStore } from "../settings/settings-store"
 import {
   createGenerationRepository,
@@ -13,6 +15,7 @@ export type Runtime = {
   repository: ProjectRepository
   generations: GenerationRepository
   settings: SettingsStore
+  images: ImageProcessor
   /** 保存先を利用者に示す説明。 */
   storageLabel: string
 }
@@ -23,6 +26,7 @@ const assemble = (storage: StorageAdapter, storageLabel: string): Runtime => {
     repository,
     generations: createGenerationRepository(storage, repository),
     settings: createSettingsStore(window.localStorage, window.sessionStorage),
+    images: createWorkerImageProcessor(),
     storageLabel,
   }
 }

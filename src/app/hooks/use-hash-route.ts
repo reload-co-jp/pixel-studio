@@ -5,10 +5,20 @@ export type Route =
   | { page: "settings" }
   | { page: "project"; id: string }
   | { page: "generate"; projectId: string; sourceAssetId: string | undefined }
+  | { page: "process"; projectId: string; target: ProcessTarget }
+
+/** 整形する画像。生成履歴の候補か、保存済みの素材。 */
+export type ProcessTarget =
+  | { type: "candidate"; generationId: string; index: number }
+  | { type: "asset"; assetId: string }
 
 export const projectHref = (id: string): string => `#/projects/${id}`
 export const generateHref = (projectId: string, sourceAssetId?: string): string =>
   `${projectHref(projectId)}/generate${sourceAssetId ? `/${sourceAssetId}` : ""}`
+export const processHref = (projectId: string, target: ProcessTarget): string =>
+  `${projectHref(projectId)}/process/${
+    target.type === "asset" ? target.assetId : `${target.generationId}/${target.index}`
+  }`
 export const PROJECTS_HREF = "#/"
 export const SETTINGS_HREF = "#/settings"
 
@@ -21,6 +31,18 @@ const subscribe = (notify: () => void): (() => void) => {
 export const useHashRoute = (): Route => {
   const hash = useSyncExternalStore(subscribe, () => window.location.hash)
   if (hash === SETTINGS_HREF) return { page: "settings" }
+  const process = /^#\/projects\/([a-z0-9-]+)\/process\/([a-z0-9-]+)(?:\/(\d+))?$/.exec(hash)
+  if (process?.[1] && process[2]) {
+    const [, projectId, id, index] = process
+    return {
+      page: "process",
+      projectId,
+      target:
+        index === undefined
+          ? { type: "asset", assetId: id }
+          : { type: "candidate", generationId: id, index: Number(index) },
+    }
+  }
   const match = /^#\/projects\/([a-z0-9-]+)(\/generate(?:\/([a-z0-9-]+))?)?$/.exec(hash)
   const id = match?.[1]
   if (!id) return { page: "projects" }

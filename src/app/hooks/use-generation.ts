@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import type { Generation, GenerationInput, ReferenceImage } from "../../domain/generation/generation"
+import { enlargeReference } from "../../services/ai/enlarge-reference"
 import { generateCandidates } from "../../services/ai/generate-candidates"
 import type { AiProvider } from "../../services/ai/provider"
 import { toUserMessage } from "../../shared/errors"
@@ -42,13 +43,14 @@ export const useGeneration = (projectId: string) => {
     const controller = new AbortController()
     setState({ running: { done: 0, total: count, controller } })
     try {
+      const enlarged = references.map(enlargeReference)
       const { id } = await generations.create(projectId, input, engine, references)
       let done = 0
       const { failed, reasons } = await generateCandidates({
         provider,
         request: {
           prompt,
-          references,
+          references: enlarged,
           targetSize: input.targetSize,
           transparent: input.transparent,
         },

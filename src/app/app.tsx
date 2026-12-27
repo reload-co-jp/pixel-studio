@@ -1,9 +1,10 @@
 import { createRuntime } from "../infrastructure/runtime/runtime"
 import { ErrorNotice } from "./components/notices"
-import { type Route, useHashRoute } from "./hooks/use-hash-route"
+import { processHref, type Route, useHashRoute } from "./hooks/use-hash-route"
 import { useLoad } from "./hooks/use-load"
 import { RuntimeContext } from "./hooks/use-runtime"
 import { GeneratePage } from "./pages/generate-page"
+import { ProcessPage } from "./pages/process-page"
 import { ProjectListPage } from "./pages/project-list-page"
 import { ProjectPage } from "./pages/project-page"
 import { SettingsPage } from "./pages/settings-page"
@@ -22,6 +23,14 @@ const Page = ({ route }: { route: Route }) => {
           key={`${route.projectId}/${route.sourceAssetId}`}
           projectId={route.projectId}
           sourceAssetId={route.sourceAssetId}
+        />
+      )
+    case "process":
+      return (
+        <ProcessPage
+          key={processHref(route.projectId, route.target)}
+          projectId={route.projectId}
+          target={route.target}
         />
       )
   }

@@ -154,7 +154,7 @@ export const GenerationForm = ({ initial, supportsTransparency, disabled, onSubm
       </div>
       <SizeFields size={targetSize} onChange={(size) => change({ targetSize: size })} />
       <p className={muted}>
-        このドット数に見えるよう描かせます。画像は高解像度のまま保存し、縮小はしません。
+        生成画像は高解像度です。「整形して保存」で、このドット数に縮小します。
       </p>
       <label className={row}>
         <input

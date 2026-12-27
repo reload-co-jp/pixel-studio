@@ -24,8 +24,14 @@ export const ASSET_LAYOUT: Record<AssetKind, { directory: string; json: string; 
 export const assetDirectory = (kind: AssetKind, id: string): string =>
   `${ASSET_LAYOUT[kind].directory}/${id}`
 
+/** 生成に引き継ぐ、キャラクター固有の情報。 */
+export type CharacterTraits = Pick<
+  Extract<Asset, { kind: "character" }>,
+  "appearance" | "palette" | "stylePrompt"
+>
+
 export type AssetInput = { name: string; description?: string; size: Size } & (
-  | { kind: "character"; palette?: string[] }
+  | ({ kind: "character" } & Partial<CharacterTraits>)
   | { kind: "object" | "background" }
   | { kind: "tileset"; tileSize: TileSize }
 )
@@ -47,9 +53,9 @@ export const createAsset = (input: AssetInput, now: Date): Asset => {
       return {
         ...base,
         kind: "character",
-        appearance: "",
+        appearance: input.appearance ?? "",
         palette: input.palette ?? [],
-        stylePrompt: "",
+        stylePrompt: input.stylePrompt ?? "",
         animations: [],
       }
     case "object":

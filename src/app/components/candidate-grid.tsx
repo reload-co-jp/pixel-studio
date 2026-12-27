@@ -1,7 +1,8 @@
 import type { ReactNode } from "react"
 import type { Generation } from "../../domain/generation/generation"
 import { useImageUrl } from "../hooks/use-image-url"
-import { button, checkerboard, muted, notice } from "../styles/common.css"
+import { processHref } from "../hooks/use-hash-route"
+import { button, checkerboard, muted, notice, row } from "../styles/common.css"
 import * as styles from "./candidate-grid.css"
 
 const ImageCard = ({
@@ -53,15 +54,29 @@ export const CandidateGrid = ({ projectId, generation, assetIds, disabled, onSav
           {assetId !== null && assetIds.has(assetId) ? (
             <span className={muted}>素材に保存済み</span>
           ) : (
-            <button
-              type="button"
-              className={button.primary}
-              aria-label={`候補${index + 1}を素材に保存`}
-              disabled={disabled}
-              onClick={() => onSave(index)}
-            >
-              素材に保存
-            </button>
+            !disabled && (
+              <div className={row}>
+                <button
+                  type="button"
+                  className={button.normal}
+                  aria-label={`候補${index + 1}をそのまま保存`}
+                  onClick={() => onSave(index)}
+                >
+                  そのまま保存
+                </button>
+                <a
+                  className={button.primary}
+                  aria-label={`候補${index + 1}を整形して保存`}
+                  href={processHref(projectId, {
+                    type: "candidate",
+                    generationId: generation.id,
+                    index,
+                  })}
+                >
+                  整形して保存
+                </a>
+              </div>
+            )
           )}
         </ImageCard>
       ))}

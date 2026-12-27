@@ -8,7 +8,8 @@ import { PixelPreview } from "../components/pixel-preview"
 import { ProjectFormDialog } from "../components/project-form-dialog"
 import { StyleDialog } from "../components/style-dialog"
 import { Thumbnail } from "../components/thumbnail"
-import { generateHref, PROJECTS_HREF } from "../hooks/use-hash-route"
+import { generateHref, processHref, PROJECTS_HREF } from "../hooks/use-hash-route"
+import { useImageUrl } from "../hooks/use-image-url"
 import { useLoad } from "../hooks/use-load"
 import { useRuntime } from "../hooks/use-runtime"
 import { ASSET_KIND_LABELS, formatDate } from "../labels"
@@ -21,6 +22,15 @@ const describe = (asset: Asset): string =>
   asset.kind === "tileset"
     ? `${asset.size.width}×${asset.size.height}・タイル${asset.tileSize}px`
     : `${asset.size.width}×${asset.size.height}`
+
+const AssetPreview = ({ projectId, asset }: { projectId: string; asset: Asset }) => (
+  <PixelPreview
+    label="画像プレビュー"
+    name={asset.name}
+    size={asset.size}
+    {...useImageUrl(projectId, asset.image)}
+  />
+)
 
 export const ProjectPage = ({ id }: { id: string }) => {
   const { repository } = useRuntime()
@@ -122,7 +132,7 @@ export const ProjectPage = ({ id }: { id: string }) => {
 
         {selected ? (
           <main className={styles.main}>
-            <PixelPreview key={selected.id} projectId={project.id} asset={selected} />
+            <AssetPreview key={selected.id} projectId={project.id} asset={selected} />
             <section className={styles.details} aria-label="素材詳細">
               <div className={styles.detailText}>
                 <h2>{selected.name}</h2>
@@ -134,9 +144,17 @@ export const ProjectPage = ({ id }: { id: string }) => {
               </div>
               <div className={row}>
                 {selected.kind !== "tileset" && (
-                  <a className={button.normal} href={generateHref(project.id, selected.id)}>
-                    AIで編集
-                  </a>
+                  <>
+                    <a className={button.normal} href={generateHref(project.id, selected.id)}>
+                      AIで編集
+                    </a>
+                    <a
+                      className={button.normal}
+                      href={processHref(project.id, { type: "asset", assetId: selected.id })}
+                    >
+                      整形
+                    </a>
+                  </>
                 )}
                 <button type="button" className={button.normal} onClick={() => setDialog("rename")}>
                   名前を変更
