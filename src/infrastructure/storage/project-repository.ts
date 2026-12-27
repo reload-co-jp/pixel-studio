@@ -15,21 +15,21 @@ import {
   type Project,
   type ProjectContents,
   type ProjectInput,
+  type ProjectStyleInput,
   type ProjectSummary,
 } from "../../domain/project/project"
 import { assetSchema } from "../../schemas/asset"
 import { SCHEMA_VERSION } from "../../schemas/common"
-import { decodeDocument, encodeDocument } from "../../schemas/document"
 import {
   paletteSchema,
   projectSchema,
   recentProjectsSchema,
   styleSchema,
 } from "../../schemas/project"
-import { AppError, isAbortError, toUserMessage } from "../../shared/errors"
+import { AppError } from "../../shared/errors"
+import { attempt, projectRoot as root, PROJECTS, readDocument, writeDocument } from "./documents"
 import type { StorageAdapter } from "./storage-adapter"
 
-const PROJECTS = "projects"
 const RECENT = "recent.json"
 const STYLE = "style/style.json"
 const PALETTE = "style/palette.json"
@@ -46,6 +46,8 @@ export type ProjectRepository = {
   /** 一覧で最近使ったものを先に出すための記録。 */
   markOpened(id: string): Promise<void>
   update(id: string, input: ProjectInput): Promise<Project>
+  /** 以降の生成に引き継ぐ、共通のスタイルとパレットを保存する。 */
+  updateStyle(id: string, input: ProjectStyleInput): Promise<void>
   remove(id: string): Promise<void>
   addAsset(projectId: string, input: AssetInput, png: Uint8Array): Promise<Asset>
   renameAsset(projectId: string, asset: AssetRef, name: string): Promise<Asset>
@@ -54,28 +56,15 @@ export type ProjectRepository = {
   readImage(projectId: string, path: string): Promise<Uint8Array<ArrayBuffer>>
 }
 
-const root = (id: string): string => `${PROJECTS}/${id}`
-
-/** 失敗した項目はissuesに記録し、残りの読み込みを続ける。 */
-const attempt = async <T>(issues: string[], operate: () => Promise<T>): Promise<T | undefined> => {
-  try {
-    return await operate()
-  } catch (error) {
-    if (isAbortError(error)) throw error
-    issues.push(toUserMessage(error))
-    return undefined
-  }
-}
-
 export const createProjectRepository = (
   storage: StorageAdapter,
   now: () => Date = () => new Date(),
 ): ProjectRepository => {
-  const read = async <T>(schema: z.ZodType<T>, path: string): Promise<T> =>
-    decodeDocument(schema, await storage.readFile(path), path)
+  const read = <T>(schema: z.ZodType<T>, path: string): Promise<T> =>
+    readDocument(storage, schema, path)
 
-  const write = async <T>(schema: z.ZodType<T>, path: string, value: T): Promise<void> =>
-    storage.writeFile(path, encodeDocument(schema, value, path))
+  const write = <T>(schema: z.ZodType<T>, path: string, value: T): Promise<void> =>
+    writeDocument(storage, schema, path, value)
 
   const readProject = async (id: string): Promise<Project> => {
     const path = `${root(id)}/project.json`
@@ -218,6 +207,16 @@ export const createProjectRepository = (
       }
       await write(projectSchema, `${root(id)}/project.json`, project)
       return project
+    },
+
+    async updateStyle(id, { prompt, defaultCanvas, colors }) {
+      await write(paletteSchema, `${root(id)}/${PALETTE}`, { schemaVersion: SCHEMA_VERSION, colors })
+      await write(styleSchema, `${root(id)}/${STYLE}`, {
+        schemaVersion: SCHEMA_VERSION,
+        prompt,
+        defaultCanvas,
+      })
+      await touch(id)
     },
 
     async remove(id) {

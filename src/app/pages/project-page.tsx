@@ -2,19 +2,20 @@ import { useCallback, useEffect, useState } from "react"
 import { ASSET_KINDS, type Asset, type AssetKind } from "../../domain/asset/asset"
 import { FormDialog } from "../components/form-dialog"
 import { ImportAssetDialog } from "../components/import-asset-dialog"
+import { NameDialog } from "../components/name-dialog"
 import { ErrorNotice, IssueList } from "../components/notices"
 import { PixelPreview } from "../components/pixel-preview"
 import { ProjectFormDialog } from "../components/project-form-dialog"
-import { RenameDialog } from "../components/rename-dialog"
+import { StyleDialog } from "../components/style-dialog"
 import { Thumbnail } from "../components/thumbnail"
-import { PROJECTS_HREF } from "../hooks/use-hash-route"
+import { generateHref, PROJECTS_HREF } from "../hooks/use-hash-route"
 import { useLoad } from "../hooks/use-load"
 import { useRuntime } from "../hooks/use-runtime"
 import { ASSET_KIND_LABELS, formatDate } from "../labels"
 import { button, muted, notice, numeric, row, truncate } from "../styles/common.css"
 import * as styles from "./project-page.css"
 
-type OpenDialog = "edit" | "import" | "rename" | "delete"
+type OpenDialog = "edit" | "style" | "import" | "rename" | "delete"
 
 const describe = (asset: Asset): string =>
   asset.kind === "tileset"
@@ -48,7 +49,7 @@ export const ProjectPage = ({ id }: { id: string }) => {
     )
   }
 
-  const { project, assets, issues } = data
+  const { project, style, palette, assets, issues } = data
   const visible = filter ? assets.filter(({ kind }) => kind === filter) : assets
   const selected = visible.find((asset) => asset.id === selectedId) ?? visible[0]
   const close = (): void => setDialog(undefined)
@@ -63,9 +64,15 @@ export const ProjectPage = ({ id }: { id: string }) => {
         <button type="button" className={button.normal} onClick={() => setDialog("edit")}>
           プロジェクト情報
         </button>
-        <button type="button" className={button.primary} onClick={() => setDialog("import")}>
+        <button type="button" className={button.normal} onClick={() => setDialog("style")}>
+          共通スタイル
+        </button>
+        <button type="button" className={button.normal} onClick={() => setDialog("import")}>
           PNGを追加
         </button>
+        <a className={button.primary} href={generateHref(project.id)}>
+          AIで生成
+        </a>
       </header>
 
       {(error !== undefined || issues.length > 0) && (
@@ -126,6 +133,11 @@ export const ProjectPage = ({ id }: { id: string }) => {
                 </p>
               </div>
               <div className={row}>
+                {selected.kind !== "tileset" && (
+                  <a className={button.normal} href={generateHref(project.id, selected.id)}>
+                    AIで編集
+                  </a>
+                )}
                 <button type="button" className={button.normal} onClick={() => setDialog("rename")}>
                   名前を変更
                 </button>
@@ -140,7 +152,7 @@ export const ProjectPage = ({ id }: { id: string }) => {
             <p>
               {filter
                 ? `${ASSET_KIND_LABELS[filter]}の素材はまだありません。`
-                : "素材はまだありません。PNG画像を追加するとここに表示されます。"}
+                : "素材はまだありません。AIで生成するか、PNG画像を追加してください。"}
             </p>
           </main>
         )}
@@ -154,6 +166,18 @@ export const ProjectPage = ({ id }: { id: string }) => {
           onClose={close}
           onSubmit={async (input) => {
             await repository.update(project.id, input)
+            close()
+            reload()
+          }}
+        />
+      )}
+      {dialog === "style" && (
+        <StyleDialog
+          style={style}
+          palette={palette}
+          onClose={close}
+          onSubmit={async (input) => {
+            await repository.updateStyle(project.id, input)
             close()
             reload()
           }}
@@ -174,7 +198,9 @@ export const ProjectPage = ({ id }: { id: string }) => {
         />
       )}
       {dialog === "rename" && selected && (
-        <RenameDialog
+        <NameDialog
+          title="素材名を変更"
+          submitLabel="変更"
           initialName={selected.name}
           onClose={close}
           onSubmit={async (name) => {

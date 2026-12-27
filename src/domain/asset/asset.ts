@@ -24,8 +24,9 @@ export const ASSET_LAYOUT: Record<AssetKind, { directory: string; json: string; 
 export const assetDirectory = (kind: AssetKind, id: string): string =>
   `${ASSET_LAYOUT[kind].directory}/${id}`
 
-export type AssetInput = { name: string; size: Size } & (
-  | { kind: Exclude<AssetKind, "tileset"> }
+export type AssetInput = { name: string; description?: string; size: Size } & (
+  | { kind: "character"; palette?: string[] }
+  | { kind: "object" | "background" }
   | { kind: "tileset"; tileSize: TileSize }
 )
 
@@ -35,7 +36,7 @@ export const createAsset = (input: AssetInput, now: Date): Asset => {
     schemaVersion: SCHEMA_VERSION,
     id,
     name: input.name.trim(),
-    description: "",
+    description: input.description ?? "",
     createdAt: now.toISOString(),
     updatedAt: now.toISOString(),
     image: `${assetDirectory(input.kind, id)}/${ASSET_LAYOUT[input.kind].image}`,
@@ -47,7 +48,7 @@ export const createAsset = (input: AssetInput, now: Date): Asset => {
         ...base,
         kind: "character",
         appearance: "",
-        palette: [],
+        palette: input.palette ?? [],
         stylePrompt: "",
         animations: [],
       }

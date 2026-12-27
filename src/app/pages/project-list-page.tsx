@@ -4,11 +4,11 @@ import { FormDialog } from "../components/form-dialog"
 import { ErrorNotice, IssueList } from "../components/notices"
 import { ProjectFormDialog } from "../components/project-form-dialog"
 import { Thumbnail } from "../components/thumbnail"
-import { projectHref } from "../hooks/use-hash-route"
+import { projectHref, SETTINGS_HREF } from "../hooks/use-hash-route"
 import { useLoad } from "../hooks/use-load"
 import { useRuntime } from "../hooks/use-runtime"
 import { formatDate } from "../labels"
-import { button, muted, notice, truncate } from "../styles/common.css"
+import { button, muted, notice, row, truncate } from "../styles/common.css"
 import * as styles from "./project-list-page.css"
 
 export const ProjectListPage = () => {
@@ -26,9 +26,14 @@ export const ProjectListPage = () => {
           <h1>Pixel Studio</h1>
           <p className={muted}>保存先：{storageLabel}</p>
         </div>
-        <button type="button" className={button.primary} onClick={() => setCreating(true)}>
-          プロジェクトを作成
-        </button>
+        <div className={row}>
+          <a className={button.normal} href={SETTINGS_HREF}>
+            設定
+          </a>
+          <button type="button" className={button.primary} onClick={() => setCreating(true)}>
+            プロジェクトを作成
+          </button>
+        </div>
       </header>
 
       {error !== undefined && <ErrorNotice error={error} onRetry={reload} />}

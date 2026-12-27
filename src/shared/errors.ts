@@ -5,6 +5,8 @@ export type AppErrorCode =
   | "unsupported-version"
   | "invalid-image"
   | "storage-failed"
+  | "ai-auth"
+  | "ai-failed"
 
 /** messageは利用者にそのまま表示できる文章にする。技術的な原因はcauseに入れる。 */
 export class AppError extends Error {

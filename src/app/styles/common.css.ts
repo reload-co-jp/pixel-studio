@@ -10,6 +10,8 @@ const buttonBase = style({
   border: `1px solid ${theme.color.control}`,
   borderRadius: theme.radius,
   background: "transparent",
+  color: theme.color.text,
+  textDecoration: "none",
   whiteSpace: "nowrap",
   cursor: "pointer",
   selectors: {

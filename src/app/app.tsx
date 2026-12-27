@@ -1,10 +1,31 @@
 import { createRuntime } from "../infrastructure/runtime/runtime"
 import { ErrorNotice } from "./components/notices"
-import { useHashRoute } from "./hooks/use-hash-route"
+import { type Route, useHashRoute } from "./hooks/use-hash-route"
 import { useLoad } from "./hooks/use-load"
 import { RuntimeContext } from "./hooks/use-runtime"
+import { GeneratePage } from "./pages/generate-page"
 import { ProjectListPage } from "./pages/project-list-page"
 import { ProjectPage } from "./pages/project-page"
+import { SettingsPage } from "./pages/settings-page"
+
+const Page = ({ route }: { route: Route }) => {
+  switch (route.page) {
+    case "projects":
+      return <ProjectListPage />
+    case "settings":
+      return <SettingsPage />
+    case "project":
+      return <ProjectPage key={route.id} id={route.id} />
+    case "generate":
+      return (
+        <GeneratePage
+          key={`${route.projectId}/${route.sourceAssetId}`}
+          projectId={route.projectId}
+          sourceAssetId={route.sourceAssetId}
+        />
+      )
+  }
+}
 
 export const App = () => {
   const { data: runtime, error, reload } = useLoad(createRuntime)
@@ -14,7 +35,7 @@ export const App = () => {
   if (!runtime) return <p role="status">起動中…</p>
   return (
     <RuntimeContext value={runtime}>
-      {route.page === "project" ? <ProjectPage key={route.id} id={route.id} /> : <ProjectListPage />}
+      <Page route={route} />
     </RuntimeContext>
   )
 }

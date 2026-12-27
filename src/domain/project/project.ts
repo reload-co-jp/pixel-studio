@@ -26,6 +26,9 @@ export type ProjectSummary = {
 
 export type ProjectInput = Pick<Project, "name" | "description">
 
+export type ProjectStyleInput = Pick<ProjectStyle, "prompt" | "defaultCanvas"> &
+  Pick<ProjectPalette, "colors">
+
 export const createProject = (input: ProjectInput, now: Date): Project => ({
   schemaVersion: SCHEMA_VERSION,
   id: createId("project"),

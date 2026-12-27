@@ -14,7 +14,7 @@
       { "title": "Pixel Studio", "width": 1280, "height": 800, "minWidth": 800, "minHeight": 600 }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost https://generativelanguage.googleapis.com"
     }
   },
   "bundle": {
