@@ -1,6 +1,7 @@
 import { SCHEMA_VERSION } from "../../schemas/common"
 import { encodeDocument } from "../../schemas/document"
 import { spriteSheetSchema } from "../../schemas/sprite-sheet"
+import type { ExportedFile } from "../exported-file"
 import { encodeGif } from "../image/gif"
 import { encodePng } from "../image/png"
 import { resizeNearest } from "../image/resize"
@@ -15,7 +16,6 @@ export type AnimationExport = {
   loop: boolean
   frames: readonly FrameSource[]
 }
-export type ExportedFile = { name: string; mimeType: string; bytes: Uint8Array<ArrayBuffer> }
 
 /** 小さなドット絵でも見やすいよう、整数倍に拡大したGIFを作る。 */
 export const exportGif = (

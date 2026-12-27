@@ -1,4 +1,4 @@
-import type { ExportedFile } from "../../services/animation/export-animation"
+import type { ExportedFile } from "../../services/exported-file"
 import { projectRoot } from "../storage/documents"
 import type { StorageAdapter } from "../storage/storage-adapter"
 

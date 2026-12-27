@@ -8,8 +8,9 @@ import { ErrorNotice, IssueList } from "../components/notices"
 import { PixelPreview } from "../components/pixel-preview"
 import { ProjectFormDialog } from "../components/project-form-dialog"
 import { StyleDialog } from "../components/style-dialog"
+import { TilesetDialog } from "../components/tileset-dialog"
 import { Thumbnail } from "../components/thumbnail"
-import { animateHref, generateHref, processHref, PROJECTS_HREF } from "../hooks/use-hash-route"
+import { animateHref, generateHref, processHref, PROJECTS_HREF, tilesHref } from "../hooks/use-hash-route"
 import { useImageUrl } from "../hooks/use-image-url"
 import { useLoad } from "../hooks/use-load"
 import { useRuntime } from "../hooks/use-runtime"
@@ -17,7 +18,7 @@ import { ASSET_KIND_LABELS, formatDate } from "../labels"
 import { button, muted, notice, numeric, row, truncate } from "../styles/common.css"
 import * as styles from "./project-page.css"
 
-type OpenDialog = "edit" | "style" | "character" | "import" | "rename" | "delete"
+type OpenDialog = "edit" | "style" | "character" | "tileset" | "import" | "rename" | "delete"
 
 const describe = (asset: Asset): string =>
   asset.kind === "tileset"
@@ -80,6 +81,9 @@ export const ProjectPage = ({ id }: { id: string }) => {
         </button>
         <button type="button" className={button.normal} onClick={() => setDialog("import")}>
           PNGを追加
+        </button>
+        <button type="button" className={button.normal} onClick={() => setDialog("tileset")}>
+          タイルセットを作成
         </button>
         <a className={button.primary} href={generateHref(project.id)}>
           AIで生成
@@ -162,6 +166,11 @@ export const ProjectPage = ({ id }: { id: string }) => {
                     </button>
                   </>
                 )}
+                {selected.kind === "tileset" && (
+                  <a className={button.primary} href={tilesHref(project.id, selected.id)}>
+                    タイルを編集
+                  </a>
+                )}
                 {selected.kind !== "tileset" && (
                   <>
                     <a className={button.normal} href={generateHref(project.id, selected.id)}>
@@ -228,6 +237,15 @@ export const ProjectPage = ({ id }: { id: string }) => {
             await repository.updateCharacter(project.id, selected.id, input)
             close()
             reload()
+          }}
+        />
+      )}
+      {dialog === "tileset" && (
+        <TilesetDialog
+          onClose={close}
+          onSubmit={async (input, png) => {
+            const asset = await repository.addAsset(project.id, input, png)
+            window.location.hash = tilesHref(project.id, asset.id)
           }}
         />
       )}

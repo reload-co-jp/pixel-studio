@@ -6,15 +6,13 @@ import {
   GENERATION_KINDS,
   MAX_CANDIDATES,
   MAX_PROMPT_LENGTH,
-  MAX_REFERENCES,
 } from "../../schemas/generation"
-import { useObjectUrl } from "../hooks/use-object-url"
 import { useSubmit } from "../hooks/use-submit"
 import { ASSET_KIND_LABELS } from "../labels"
-import { readReference } from "../read-reference"
-import { button, checkerboard, field, input, muted, notice, row } from "../styles/common.css"
+import { button, field, input, muted, notice, row } from "../styles/common.css"
 import * as styles from "./generation-form.css"
 import { PaletteField } from "./palette-field"
+import { ReferenceField } from "./reference-field"
 import { isValidTargetSize, SizeFields } from "./size-fields"
 
 export type GenerationDraft = {
@@ -36,28 +34,6 @@ type Props = {
   onSubmit: (draft: GenerationDraft) => void
 }
 
-const ReferencePreview = ({
-  image,
-  label,
-  onRemove,
-}: {
-  image: ReferenceImage
-  label: string
-  onRemove: () => void
-}) => (
-  <div className={styles.reference}>
-    <img className={`${styles.image} ${checkerboard}`} src={useObjectUrl(image)} alt={label} />
-    <button
-      type="button"
-      className={styles.removeButton}
-      aria-label={`${label}を外す`}
-      onClick={onRemove}
-    >
-      外す
-    </button>
-  </div>
-)
-
 export const GenerationForm = ({ initial, supportsTransparency, disabled, onSubmit }: Props) => {
   const [draft, setDraft] = useState(initial)
   const [palette, setPalette] = useState(formatPalette(initial.palette))
@@ -65,7 +41,6 @@ export const GenerationForm = ({ initial, supportsTransparency, disabled, onSubm
   const change = (values: Partial<GenerationDraft>): void =>
     setDraft((previous) => ({ ...previous, ...values }))
   const { kind, prompt, targetSize, transparent, count, source, references } = draft
-  const room = MAX_REFERENCES - references.length - (source ? 1 : 0)
 
   return (
     <form
@@ -110,48 +85,12 @@ export const GenerationForm = ({ initial, supportsTransparency, disabled, onSubm
           onChange={(event) => change({ prompt: event.target.value })}
         />
       </label>
-      <div className={field}>
-        <label className={field}>
-          参考画像（編集元を含めて{MAX_REFERENCES}枚まで）
-          <input
-            className={input}
-            type="file"
-            multiple
-            accept="image/png,image/jpeg,image/webp"
-            disabled={busy || room === 0}
-            onChange={(event) => {
-              const element = event.target
-              const files = [...(element.files ?? [])].slice(0, room)
-              void submit(async () => {
-                const added = await Promise.all(files.map(readReference))
-                setDraft((previous) => ({
-                  ...previous,
-                  references: [...previous.references, ...added],
-                }))
-              }).finally(() => {
-                element.value = "" // 同じファイルを選び直せるようにする
-              })
-            }}
-          />
-        </label>
-        <div className={styles.references}>
-          {source && (
-            <ReferencePreview
-              image={source.image}
-              label="編集元"
-              onRemove={() => change({ source: null })}
-            />
-          )}
-          {references.map((image, index) => (
-            <ReferencePreview
-              key={index}
-              image={image}
-              label={`参考画像${index + 1}`}
-              onRemove={() => change({ references: references.filter((value) => value !== image) })}
-            />
-          ))}
-        </div>
-      </div>
+      <ReferenceField
+        source={source?.image}
+        references={references}
+        onChange={(next) => change({ references: next })}
+        onRemoveSource={() => change({ source: null })}
+      />
       <SizeFields size={targetSize} onChange={(size) => change({ targetSize: size })} />
       <p className={muted}>
         生成画像は高解像度です。「整形して保存」で、このドット数に縮小します。

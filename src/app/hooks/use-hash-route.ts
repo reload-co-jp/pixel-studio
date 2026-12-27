@@ -6,6 +6,7 @@ export type Route =
   | { page: "project"; id: string }
   | { page: "generate"; projectId: string; sourceAssetId: string | undefined }
   | { page: "animate"; projectId: string; characterId: string }
+  | { page: "tiles"; projectId: string; tilesetId: string }
   | { page: "process"; projectId: string; target: ProcessTarget }
 
 /** 整形する画像。生成履歴の候補か、保存済みの素材。 */
@@ -18,6 +19,8 @@ export const generateHref = (projectId: string, sourceAssetId?: string): string 
   `${projectHref(projectId)}/generate${sourceAssetId ? `/${sourceAssetId}` : ""}`
 export const animateHref = (projectId: string, characterId: string): string =>
   `${projectHref(projectId)}/animate/${characterId}`
+export const tilesHref = (projectId: string, tilesetId: string): string =>
+  `${projectHref(projectId)}/tiles/${tilesetId}`
 export const processHref = (projectId: string, target: ProcessTarget): string =>
   `${projectHref(projectId)}/process/${
     target.type === "asset" ? target.assetId : `${target.generationId}/${target.index}`
@@ -38,6 +41,8 @@ export const useHashRoute = (): Route => {
   if (animate?.[1] && animate[2]) {
     return { page: "animate", projectId: animate[1], characterId: animate[2] }
   }
+  const tiles = /^#\/projects\/([a-z0-9-]+)\/tiles\/([a-z0-9-]+)$/.exec(hash)
+  if (tiles?.[1] && tiles[2]) return { page: "tiles", projectId: tiles[1], tilesetId: tiles[2] }
   const process = /^#\/projects\/([a-z0-9-]+)\/process\/([a-z0-9-]+)(?:\/(\d+))?$/.exec(hash)
   if (process?.[1] && process[2]) {
     const [, projectId, id, index] = process

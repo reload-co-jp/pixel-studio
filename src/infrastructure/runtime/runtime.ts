@@ -1,5 +1,5 @@
 import { isTauri } from "@tauri-apps/api/core"
-import type { ExportedFile } from "../../services/animation/export-animation"
+import type { ExportedFile } from "../../services/exported-file"
 import type { ImageProcessor } from "../../services/image/image-processor"
 import { createExporter, downloadFiles, type Exporter } from "../export/exporter"
 import { createWorkerImageProcessor } from "../image/worker-image-processor"
@@ -13,11 +13,13 @@ import { createIndexedDbStorage } from "../storage/indexeddb-storage"
 import { createProjectRepository, type ProjectRepository } from "../storage/project-repository"
 import type { StorageAdapter } from "../storage/storage-adapter"
 import { createTauriStorage } from "../storage/tauri-storage"
+import { createTilesetRepository, type TilesetRepository } from "../storage/tileset-repository"
 
 export type Runtime = {
   repository: ProjectRepository
   generations: GenerationRepository
   animations: AnimationRepository
+  tilesets: TilesetRepository
   settings: SettingsStore
   exporter: Exporter
   images: ImageProcessor
@@ -31,13 +33,15 @@ const assemble = (
   deliver: (path: string, files: readonly ExportedFile[]) => string,
 ): Runtime => {
   const repository = createProjectRepository(storage)
+  const images = createWorkerImageProcessor()
   return {
     repository,
     generations: createGenerationRepository(storage, repository),
     animations: createAnimationRepository(storage),
     exporter: createExporter(storage, deliver),
     settings: createSettingsStore(window.localStorage, window.sessionStorage),
-    images: createWorkerImageProcessor(),
+    images,
+    tilesets: createTilesetRepository(storage, images),
     storageLabel,
   }
 }

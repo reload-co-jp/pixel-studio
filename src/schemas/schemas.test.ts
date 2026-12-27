@@ -40,6 +40,9 @@ describe("tileset", () => {
     index,
     category: "grass",
     connection: { scheme: "edge4", top: "grass", right: "grass", bottom: "water", left: "grass" },
+    prompt: "",
+    image: null,
+    variants: [],
   })
 
   test("接続ルールを保持できる", () => {

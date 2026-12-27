@@ -9,6 +9,7 @@ import { ProcessPage } from "./pages/process-page"
 import { ProjectListPage } from "./pages/project-list-page"
 import { ProjectPage } from "./pages/project-page"
 import { SettingsPage } from "./pages/settings-page"
+import { TilesetPage } from "./pages/tileset-page"
 
 const Page = ({ route }: { route: Route }) => {
   switch (route.page) {
@@ -32,6 +33,14 @@ const Page = ({ route }: { route: Route }) => {
           key={route.characterId}
           projectId={route.projectId}
           characterId={route.characterId}
+        />
+      )
+    case "tiles":
+      return (
+        <TilesetPage
+          key={route.tilesetId}
+          projectId={route.projectId}
+          tilesetId={route.tilesetId}
         />
       )
     case "process":

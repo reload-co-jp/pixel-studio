@@ -36,8 +36,9 @@ projects/<project-id>/
 ├── objects/<id>/{object.json,image.png}
 ├── backgrounds/<id>/{background.json,image.png}
 ├── tilesets/<id>/{tileset.json,tileset.png}
+│   └── tiles/tile-NNN-N.png
 ├── history/<id>/{generation.json,reference-N.*,candidate-N.png}
-└── exports/<animation-id>/{名前.gif,名前.png,名前.json}
+└── exports/<animation-idまたはtileset-id>/{名前.gif,名前.png,名前.json}
 ```
 
 - すべてのJSONが`schemaVersion`を持ちます。アプリより新しいバージョンのファイルは開かず、更新を促します。
@@ -101,6 +102,20 @@ GeminiはInteractions APIを直接呼び出します。`Api-Revision`ヘッダ�
 
 書き出したファイルは`exports/`に保存します。Web版では、あわせてダウンロードします。GIFの時間は10ミリ秒単位のため、累計がFPSに合うようにフレームごとに割り振ります。
 
-## タイルの接続ルール
+## タイルセット
 
-タイルの接続ルールは`scheme`で種類を区別します。現在は上下左右の地形名を持つ`edge4`だけです。Wang TilesやBlob 47は、`src/schemas/tileset.ts`のunionに要素を追加して対応します。
+アトラス（`tileset.png`）を1枚の画像として持ち、各マスの情報を`tileset.json`の`tiles`に記録します。番号は左上から行ごとに数えます。行は下にだけ追加できるため、既存のタイルの番号は変わりません。
+
+1. `buildTilePrompt`が、カテゴリと接続ルールに応じた指示を作る。同じタイルセットのタイルを最大2枚、絵柄を揃えるための参考として渡す。
+2. `normalizeTile`がタイルサイズに縮小し、パレットに合わせる。接続しないタイルは背景を透明にする。
+3. `TilesetRepository`が画像を`tiles/`に保存し、アトラスの該当するマスを置き換える。
+
+再生成した画像は`variants`に追加し、前の画像も残します。取り込んだアトラスのマスを初めて置き換えるときは、元の絵も`variants`に保存します。
+
+### 接続ルール
+
+接続ルールは`scheme`で種類を区別します。現在は上下左右の地形名を持つ`edge4`だけです。Wang TilesやBlob 47は、`src/schemas/tileset.ts`のunionに要素を追加して対応します。装飾物のように単独で置くタイルの接続ルールは`null`です。
+
+### 境界検査
+
+`inspectTileset`が、接続ルールでつながるすべての組み合わせ（同じタイルどうしを含む）を調べます。境目を挟む1列の色の差が、タイル内部の隣り合う列の差と比べて大きいときに報告します。模様の細かいタイルを誤って報告しないよう、内部の差を基準にしています。接続するのに透明な部分があるタイルも報告します。

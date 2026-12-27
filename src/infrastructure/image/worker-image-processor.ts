@@ -42,4 +42,8 @@ export const createWorkerImageProcessor = (): ImageProcessor => ({
   checkFrames: delegate("checkFrames"),
   exportGif: delegate("exportGif"),
   exportSpriteSheet: delegate("exportSpriteSheet"),
+  normalizeTile: delegate("normalizeTile"),
+  putTile: delegate("putTile"),
+  addRow: delegate("addRow"),
+  inspectTileset: delegate("inspectTileset"),
 })

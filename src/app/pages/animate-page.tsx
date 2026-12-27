@@ -8,6 +8,7 @@ import { AnimationSettingsDialog } from "../components/animation-settings-dialog
 import { AnimationView } from "../components/animation-view"
 import { ApiKeyNotice } from "../components/api-key-notice"
 import { FormDialog } from "../components/form-dialog"
+import { JobStatus } from "../components/job-status"
 import { ErrorNotice, IssueList } from "../components/notices"
 import { isValidTargetSize, MAX_TARGET_SIDE } from "../components/size-fields"
 import { useFrameGeneration } from "../hooks/use-frame-generation"
@@ -15,7 +16,7 @@ import { animateHref, processHref, projectHref } from "../hooks/use-hash-route"
 import { useLoad } from "../hooks/use-load"
 import { useRuntime } from "../hooks/use-runtime"
 import { useSubmit } from "../hooks/use-submit"
-import { button, input, muted, notice, row, stack, truncate } from "../styles/common.css"
+import { button, input, muted, notice, row, truncate } from "../styles/common.css"
 import * as styles from "./animate-page.css"
 import * as generateStyles from "./generate-page.css"
 import * as layout from "./project-page.css"
@@ -163,50 +164,14 @@ export const AnimatePage = ({ projectId, characterId }: Props) => {
             </p>
           )}
           <IssueList issues={saved.issues} />
-          {running && (
-            <div role="status" className={stack}>
-              <p>
-                生成中… {running.total - running.pending.length}/{running.total}枚完了
-              </p>
-              <progress
-                className={generateStyles.progress}
-                value={running.total - running.pending.length}
-                max={running.total}
-              />
-              <div>
-                <button
-                  type="button"
-                  className={button.normal}
-                  onClick={() => running.controller.abort()}
-                >
-                  生成をキャンセル
-                </button>
-              </div>
-            </div>
-          )}
-          {failure && (
-            <div role="alert" className={`${notice.error} ${stack}`}>
-              <div>
-                <p>
-                  「{failure.retry.animation.name}」のフレーム
-                  {failure.retry.indexes.map((index) => index + 1).join("、")}
-                  の生成に失敗しました。
-                </p>
-                {failure.reasons.map((reason) => (
-                  <p key={reason}>{reason}</p>
-                ))}
-              </div>
-              <div>
-                <button
-                  type="button"
-                  className={button.normal}
-                  onClick={() => void start(failure.retry)}
-                >
-                  失敗した分を再試行
-                </button>
-              </div>
-            </div>
-          )}
+          <JobStatus
+            {...(running && { running })}
+            {...(failure && { failure })}
+            describe={({ animation, indexes }) =>
+              `「${animation.name}」のフレーム${indexes.map((index) => index + 1).join("、")}`
+            }
+            onRetry={(job) => void start(job)}
+          />
 
           {items.length === 0 && (
             <p className={muted}>
@@ -242,7 +207,7 @@ export const AnimatePage = ({ projectId, characterId }: Props) => {
                 <button
                   type="button"
                   className={button.danger}
-                  disabled={running?.animationId === selected.id}
+                  disabled={running?.job.animation.id === selected.id}
                   onClick={() => setDialog("delete")}
                 >
                   削除
@@ -254,7 +219,7 @@ export const AnimatePage = ({ projectId, characterId }: Props) => {
                 characterName={character.name}
                 basePng={basePng}
                 animation={selected}
-                pending={running?.animationId === selected.id ? running.pending : []}
+                pending={running?.job.animation.id === selected.id ? running.pending : []}
                 canGenerate={canGenerate}
                 onGenerate={(indexes, instruction) =>
                   void generate(selected, indexes, instruction)
