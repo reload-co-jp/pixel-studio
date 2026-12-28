@@ -77,6 +77,13 @@ describe("エラー", () => {
     ["利用上限", 429, {}, "ai-failed", "課金を設定"],
     ["利用上限の理由", 429, { error: { message: "daily quota" } }, "ai-failed", "daily quota"],
     ["残高不足", 402, {}, "ai-failed", "残高"],
+    [
+      "429で返る残高不足",
+      429,
+      { error: { message: "Your prepayment credits are depleted. Please go to AI Studio" } },
+      "ai-failed",
+      "残高",
+    ],
     ["サーバー障害", 503, {}, "ai-failed", "時間をおいて"],
     ["その他", 400, { error: { message: "bad size" } }, "ai-failed", "bad size"],
     ["画像なし", 200, { steps: [{ type: "model_output", content: [{ type: "text", text: "拒否理由" }] }] }, "ai-failed", "拒否理由"],

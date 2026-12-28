@@ -69,17 +69,18 @@ const toHttpError = async (response: Response): Promise<AppError> => {
   if (status === 404) {
     return new AppError("ai-failed", "選択したモデルを利用できません。設定画面で変更してください。")
   }
+  // 残高不足は、ドキュメントにある402のほか、429で返ることもあるため、文章でも判定する。
+  if (status === 402 || /prepay\w* credit.*depleted/i.test(detail?.message ?? "")) {
+    return new AppError(
+      "ai-failed",
+      "Gemini APIの前払い残高がなくなりました。Google AI Studio（https://aistudio.google.com/billing）で残高を追加してから、再試行してください。",
+    )
+  }
   if (status === 429) {
     return new AppError(
       "ai-failed",
       // 無料枠のキーでも接続確認は成功するため、画像生成に課金設定が必要なことをここで伝える。
       `Gemini APIの利用上限に達しました。画像生成に無料枠はありません。Google AI Studioでキーのプロジェクトに課金を設定しているか確認してください。設定済みの場合は、時間をおいて再試行してください${explanation}。`,
-    )
-  }
-  if (status === 402) {
-    return new AppError(
-      "ai-failed",
-      "Gemini APIの前払い残高が不足しています。Google AI Studioで残高を追加してください。",
     )
   }
   if (status >= 500) {
