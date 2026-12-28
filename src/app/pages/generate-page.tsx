@@ -87,7 +87,9 @@ type OpenDialog =
 
 export const GeneratePage = ({ projectId, sourceAssetId }: Props) => {
   const { repository, generations, settings } = useRuntime()
-  const [{ provider, model: modelId, apiKey, candidateCount }] = useState(() => settings.load())
+  const [{ provider, model: modelId, apiKey, accountId, candidateCount }] = useState(() =>
+    settings.load(),
+  )
   const model = selectModel({ provider, model: modelId })
   const { data, error, reload } = useLoad(
     useCallback(
@@ -131,7 +133,7 @@ export const GeneratePage = ({ projectId, sourceAssetId }: Props) => {
     const input = { ...values, sourceAssetId: source?.assetId ?? null }
     const character = assets.find(({ id }) => id === source?.assetId)
     await start({
-      provider: PROVIDERS[provider].create({ apiKey, model: model.id }),
+      provider: PROVIDERS[provider].create({ apiKey, accountId, model: model.id }),
       engine: { provider, model: model.id },
       input,
       references,

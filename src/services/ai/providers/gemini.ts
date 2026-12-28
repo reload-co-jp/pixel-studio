@@ -3,6 +3,7 @@ import type { Size } from "../../../domain/asset/asset"
 import { decodeBase64, encodeBase64 } from "../../../shared/base64"
 import { AppError } from "../../../shared/errors"
 import type { AiProvider, AiProviderDefinition } from "../provider"
+import { requestJson } from "./request-json"
 
 const API = "https://generativelanguage.googleapis.com/v1beta"
 const GENERATE_TIMEOUT = 180_000
@@ -122,33 +123,17 @@ export const createGeminiProvider = (
   fetcher: typeof fetch = (...args) => fetch(...args),
 ): AiProvider => {
   // CORSで拒否されるため、Api-Revisionなどの追加ヘッダーは送らない。
-  const call = async (
+  const call = (
     path: string,
     init: RequestInit,
     signal: AbortSignal,
     timeout: number,
-  ): Promise<unknown> => {
-    const limit = AbortSignal.timeout(timeout)
-    try {
-      const response = await fetcher(`${API}/${path}`, {
-        ...init,
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        signal: AbortSignal.any([signal, limit]),
-      })
-      if (!response.ok) throw await toHttpError(response)
-      return await response.json()
-    } catch (cause) {
-      signal.throwIfAborted()
-      if (cause instanceof AppError) throw cause
-      throw new AppError(
-        "ai-failed",
-        limit.aborted
-          ? "Gemini APIの応答に時間がかかりすぎたため中断しました。再試行してください。"
-          : "Gemini APIに接続できませんでした。ネットワーク接続を確認してください。",
-        { cause },
-      )
-    }
-  }
+  ): Promise<unknown> =>
+    requestJson(
+      `${API}/${path}`,
+      { ...init, headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey } },
+      { fetcher, service: "Gemini API", signal, timeout, toError: toHttpError },
+    )
 
   return {
     async generateImage({ prompt, references, targetSize, transparent }, signal) {
@@ -193,6 +178,11 @@ export const createGeminiProvider = (
 
 export const gemini: AiProviderDefinition = {
   label: "Google Gemini",
+  notice:
+    "画像生成に無料枠はないため、APIキーのプロジェクトに課金の設定が必要です。利用料金はAPIキーの所有者に請求されます。",
+  keyLabel: "APIキー",
+  keyUrl: "https://aistudio.google.com/api-keys",
+  needsAccountId: false,
   models: MODELS,
   create: (config) => createGeminiProvider(config),
 }

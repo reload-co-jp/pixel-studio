@@ -70,7 +70,7 @@ describe("リサイズ", () => {
   })
 
   test("小さな画像だけを整数倍に拡大する", () => {
-    expect(enlarge(createImage(16, 24), 512)).toMatchObject({ width: 352, height: 528 })
+    expect(enlarge(createImage(16, 24), 512)).toMatchObject({ width: 336, height: 504 })
     const large = createImage(600, 10)
     expect(enlarge(large, 512)).toBe(large)
   })

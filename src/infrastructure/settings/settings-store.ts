@@ -10,41 +10,58 @@ export type AiSettings = Omit<Settings, "schemaVersion"> & {
   rememberKey: boolean
 }
 
-export type SettingsStore = { load(): AiSettings; save(settings: AiSettings): void }
+export type SettingsStore = {
+  /** Providerを指定すると、保存済みの選択の代わりに、そのProviderのキーを読み込む。 */
+  load(provider?: Settings["provider"]): AiSettings
+  save(settings: AiSettings): void
+}
 
 const SETTINGS = "pixel-studio:settings"
-const API_KEY = "pixel-studio:api-key"
+/** 別のサービスへキーを送らないよう、Providerごとに分ける。Geminiは以前の名前を引き継ぐ。 */
+const API_KEYS: Record<Settings["provider"], string> = {
+  cloudflare: "pixel-studio:api-key:cloudflare",
+  gemini: "pixel-studio:api-key",
+}
 
 const parseSettings = (text: string | null): Omit<Settings, "schemaVersion"> => {
   try {
     return settingsSchema.parse(JSON.parse(text ?? ""))
   } catch {
     // 未設定または読めない場合。空のモデル名は既定のモデルとして扱われる。
-    return { provider: "gemini", model: "", candidateCount: 2 }
+    return { provider: "cloudflare", model: "", accountId: "", candidateCount: 2 }
   }
 }
 
 /** APIキーはプロジェクトの保存領域から切り離し、素材の書き出しに混ざらないようにする。 */
 export const createSettingsStore = (persistent: Storage, session: Storage): SettingsStore => ({
-  load() {
-    const { provider, model, candidateCount } = parseSettings(persistent.getItem(SETTINGS))
-    const remembered = persistent.getItem(API_KEY)
+  load(requested) {
+    const saved = parseSettings(persistent.getItem(SETTINGS))
+    const provider = requested ?? saved.provider
+    const remembered = persistent.getItem(API_KEYS[provider])
     return {
       provider,
-      model,
-      candidateCount,
-      apiKey: remembered ?? session.getItem(API_KEY) ?? "",
+      model: saved.model,
+      accountId: saved.accountId,
+      candidateCount: saved.candidateCount,
+      apiKey: remembered ?? session.getItem(API_KEYS[provider]) ?? "",
       rememberKey: remembered !== null,
     }
   },
-  save({ provider, model, candidateCount, apiKey, rememberKey }) {
-    const settings: Settings = { schemaVersion: SCHEMA_VERSION, provider, model, candidateCount }
+  save({ provider, model, accountId, candidateCount, apiKey, rememberKey }) {
+    const settings: Settings = {
+      schemaVersion: SCHEMA_VERSION,
+      provider,
+      model,
+      accountId: accountId.trim(),
+      candidateCount,
+    }
+    const name = API_KEYS[provider]
     const key = apiKey.trim()
     try {
       persistent.setItem(SETTINGS, JSON.stringify(settings))
-      persistent.removeItem(API_KEY)
-      session.removeItem(API_KEY)
-      if (key) (rememberKey ? persistent : session).setItem(API_KEY, key)
+      persistent.removeItem(name)
+      session.removeItem(name)
+      if (key) (rememberKey ? persistent : session).setItem(name, key)
     } catch (cause) {
       throw new AppError("storage-failed", "設定を保存できませんでした。", { cause })
     }

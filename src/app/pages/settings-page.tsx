@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { version } from "../../../package.json"
 import type { AiSettings } from "../../infrastructure/settings/settings-store"
 import { MAX_CANDIDATES } from "../../schemas/generation"
-import { PROVIDERS, selectModel } from "../../services/ai/providers"
+import { PROVIDER_NAMES, PROVIDERS, selectModel } from "../../services/ai/providers"
 import { PROJECTS_HREF } from "../hooks/use-hash-route"
 import { useReloadRuntime, useRuntime } from "../hooks/use-runtime"
 import { useSubmit } from "../hooks/use-submit"
@@ -96,9 +96,35 @@ export const SettingsPage = () => {
         }}
       >
         <h2>AI Provider</h2>
+        <label className={field}>
+          サービス
+          <select
+            className={input}
+            value={values.provider}
+            onChange={(event) => {
+              const next = PROVIDER_NAMES.find((name) => name === event.target.value)
+              if (!next) return
+              const { apiKey, rememberKey, model } = settings.load(next)
+              change({
+                provider: next,
+                model: selectModel({ provider: next, model }).id,
+                apiKey,
+                rememberKey,
+              })
+            }}
+          >
+            {PROVIDER_NAMES.map((name) => (
+              <option key={name} value={name}>
+                {PROVIDERS[name].label}
+              </option>
+            ))}
+          </select>
+        </label>
         <p className={muted}>
-          {provider.label}
-          を使います。生成時に、プロンプトと参考画像を送信します。画像生成に無料枠はないため、APIキーのプロジェクトに課金の設定が必要です。利用料金はAPIキーの所有者に請求されます。
+          生成時に、プロンプトと参考画像を{provider.label}へ送信します。{provider.notice}
+          <a className={styles.back} href={provider.keyUrl} target="_blank" rel="noreferrer">
+            {provider.keyLabel}を取得
+          </a>
         </p>
         <label className={field}>
           モデル
@@ -115,8 +141,21 @@ export const SettingsPage = () => {
             ))}
           </select>
         </label>
+        {provider.needsAccountId && (
+          <label className={field}>
+            アカウントID
+            <input
+              className={input}
+              autoComplete="off"
+              spellCheck={false}
+              required={values.apiKey.trim() !== ""}
+              value={values.accountId}
+              onChange={(event) => change({ accountId: event.target.value })}
+            />
+          </label>
+        )}
         <label className={field}>
-          APIキー
+          {provider.keyLabel}
           <input
             className={input}
             type="password"
@@ -133,7 +172,7 @@ export const SettingsPage = () => {
               checked={values.rememberKey}
               onChange={(event) => change({ rememberKey: event.target.checked })}
             />
-            APIキーをこの端末に保存する
+            {provider.keyLabel}をこの端末に保存する
           </label>
           <p className={muted}>
             暗号化せずに保存します。共用の端末では使わないでください。オフの場合は、アプリを閉じると消えます。
@@ -167,13 +206,21 @@ export const SettingsPage = () => {
           <button
             type="button"
             className={button.normal}
-            disabled={busy || values.apiKey.trim() === ""}
+            disabled={
+              busy ||
+              values.apiKey.trim() === "" ||
+              (provider.needsAccountId && values.accountId.trim() === "")
+            }
             onClick={() => {
               setMessage(undefined)
               const { signal } = (controller.current = new AbortController())
               void submit(async () => {
                 await provider
-                  .create({ apiKey: values.apiKey.trim(), model: values.model })
+                  .create({
+                    apiKey: values.apiKey.trim(),
+                    accountId: values.accountId.trim(),
+                    model: values.model,
+                  })
                   .verify(signal)
                 setMessage("接続できました。")
               })

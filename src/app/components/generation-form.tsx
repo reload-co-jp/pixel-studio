@@ -106,7 +106,7 @@ export const GenerationForm = ({ initial, supportsTransparency, disabled, onSubm
       </label>
       <PaletteField value={palette} onChange={setPalette} />
       <label className={field}>
-        候補の枚数（1枚ごとに料金が発生）
+        候補の枚数（1枚ごとに無料枠か料金を消費）
         <select
           className={input}
           value={count}

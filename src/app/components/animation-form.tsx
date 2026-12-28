@@ -99,7 +99,7 @@ export const AnimationForm = ({ disabled, onSubmit }: Props) => {
         />
         ループ再生
       </label>
-      <p className={muted}>フレームごとに1枚生成します。1枚ごとに料金が発生します。</p>
+      <p className={muted}>フレームごとに1枚生成します。1枚ごとに無料枠か料金を消費します。</p>
       <button type="submit" className={button.primary} disabled={disabled || !valid}>
         {isBetween(frameCount, MAX_FRAMES) ? `${frameCount}フレームを生成` : "生成"}
       </button>

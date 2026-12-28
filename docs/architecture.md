@@ -64,7 +64,7 @@ projects/<project-id>/
 画面は`AiProvider`（`src/services/ai/provider.ts`）だけを通して生成します。Providerを追加するときは、次の2か所を変更します。
 
 1. `src/services/ai/providers/`に`AiProviderDefinition`を実装し、`index.ts`の`PROVIDERS`に登録する。
-2. `src/schemas/settings.ts`の`provider`に名前を加える。Tauriで通信できるよう、`src-tauri/tauri.conf.json`の`connect-src`にも接続先を加える。
+2. `src/schemas/settings.ts`の`provider`に名前を加える。Tauriで通信できるよう、`src-tauri/tauri.conf.json`の`connect-src`にも接続先を加える。CORSに対応していないサービスは、代わりに`src-tauri/capabilities/default.json`の`http:default`と、`vite.config.ts`の中継に加える。
 
 生成の流れは次のとおりです。
 
@@ -75,7 +75,11 @@ projects/<project-id>/
 
 GeminiはInteractions APIを直接呼び出します。`Api-Revision`ヘッダーはブラウザのCORSで拒否されるため送りません。`store: false`を指定し、Google側にInteractionを保存させません。
 
-生成した候補は約1024pxのまま履歴に残します。`targetSize`は指定したドット数で、素材として保存するときの整形で使います。512px未満のPNGを参考画像にすると、整数倍に拡大して送ります。
+Cloudflare Workers AIはCORSに対応していません。デスクトップ版ではTauriのHTTPプラグインを通し、Web版ではViteのサーバーの`/cloudflare-api`を経由します。参考画像は512×512より小さいものだけを受け付けるため、送る直前に縮小し、透明部分を白で塗ります。応答がPNGでない場合はPNGに変換します。
+
+APIキーはProviderごとに分けて保存し、別のサービスへ送らないようにします。
+
+生成した候補は約1024pxのまま履歴に残します。`targetSize`は指定したドット数で、素材として保存するときの整形で使います。小さなPNGを参考画像にすると、512px未満に収まる範囲で整数倍に拡大して送ります。
 
 テストでは`src/services/ai/providers/mock.ts`を使い、実APIは呼びません。
 

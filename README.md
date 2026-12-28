@@ -6,7 +6,7 @@
 
 - プロジェクトの作成・一覧・読み込み・情報の編集・削除
 - PNGを素材として追加し、カテゴリ別に一覧表示・名称変更・削除
-- Google GeminiによるAI生成（キャラクター・オブジェクト・背景）。参考画像、候補の複数生成、既存素材の編集に対応
+- Cloudflare Workers AIまたはGoogle GeminiによるAI生成（キャラクター・オブジェクト・背景）。参考画像、候補の複数生成、既存素材の編集に対応
 - 画像の整形（指定したドット数への縮小、背景の透過、減色、パレット変換、位置合わせ、検証）
 - キャラクターの基準画像から、7種類の動作または自由に指定した動作のアニメーションを生成
 - フレーム単位の再生成・画像の選択・位置調整と、再生プレビュー
@@ -21,7 +21,21 @@
 
 ## AI生成の準備
 
-設定画面でGemini APIのキーを登録します。画像生成に無料枠はないため、[Google AI Studio](https://aistudio.google.com/api-keys)でキーのプロジェクトに課金を設定してください。画像1枚ごとに利用料金がかかります。
+設定画面でAIサービスを選び、キーを登録します。
+
+### Cloudflare Workers AI（無料枠あり）
+
+[Workers AIの画面](https://dash.cloudflare.com/?to=/:account/ai/workers-ai)で「Use REST API」を開き、APIトークンとアカウントIDを取得します。
+
+[無料枠](https://developers.cloudflare.com/workers-ai/platform/pricing/)は1日10,000 Neuronsで、FLUX.2 klein 4Bなら約90枚、9Bなら約7枚にあたります。日本時間の午前9時に回復します。Workersの無料プランでは、使い切っても課金されずエラーになります。生成した画像の利用条件は、[Black Forest Labsの規約](https://bfl.ai/legal/terms-of-service)を確認してください。
+
+CloudflareのAPIはブラウザから直接呼び出せません。Web版では`pnpm dev`か`pnpm preview`のサーバーが中継します。`dist/`を静的サーバーに配置した場合は使えません。デスクトップ版にはこの制限がありません。
+
+### Google Gemini（有料）
+
+[Google AI Studio](https://aistudio.google.com/api-keys)でキーを取得します。画像生成に無料枠はないため、キーのプロジェクトに課金を設定してください。画像1枚ごとに利用料金がかかります。
+
+### キーの保存
 
 APIキーはプロジェクトのデータには含まれません。標準ではアプリを閉じると消えます。「この端末に保存する」を選ぶと、ブラウザまたはデスクトップ版のWebViewのlocalStorageに、暗号化せずに保存します。
 

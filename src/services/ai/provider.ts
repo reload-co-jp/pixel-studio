@@ -21,6 +21,13 @@ export type AiModel = { id: string; label: string; supportsTransparency: boolean
 
 export type AiProviderDefinition = {
   label: string
+  /** 無料枠や料金について、設定画面に示す説明。 */
+  notice: string
+  /** このサービスでのAPIキーの呼び方。 */
+  keyLabel: string
+  /** APIキーを取得するページ。 */
+  keyUrl: string
+  needsAccountId: boolean
   models: readonly [AiModel, ...AiModel[]]
-  create(config: { apiKey: string; model: string }): AiProvider
+  create(config: { apiKey: string; model: string; accountId: string }): AiProvider
 }

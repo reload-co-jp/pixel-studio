@@ -98,9 +98,9 @@ export const resizeToCanvas = (
   )
 }
 
-/** AIが細部を読み取れるよう、小さなドット絵を整数倍に拡大する。 */
-export const enlarge = (image: RgbaImage, minimumSide: number): RgbaImage => {
-  const factor = Math.ceil(minimumSide / Math.max(image.width, image.height))
+/** AIが細部を読み取れるよう、小さなドット絵を、長辺が収まる範囲で整数倍に拡大する。 */
+export const enlarge = (image: RgbaImage, maximumSide: number): RgbaImage => {
+  const factor = Math.floor(maximumSide / Math.max(image.width, image.height))
   return factor <= 1
     ? image
     : resizeNearest(image, { width: image.width * factor, height: image.height * factor })

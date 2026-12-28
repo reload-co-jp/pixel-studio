@@ -75,7 +75,7 @@ type EditorProps = {
 
 const Editor = ({ projectId, projectStyle, projectPalette, initial }: EditorProps) => {
   const { tilesets, exporter, settings } = useRuntime()
-  const [{ provider, model: modelId, apiKey }] = useState(() => settings.load())
+  const [{ provider, model: modelId, apiKey, accountId }] = useState(() => settings.load())
   const model = selectModel({ provider, model: modelId })
   const [contents, setContents] = useState(initial)
   const [selected, setSelected] = useState(0)
@@ -105,7 +105,7 @@ const Editor = ({ projectId, projectStyle, projectPalette, initial }: EditorProp
     const { category, connection, prompt } = target
     void start({
       ...job,
-      provider: PROVIDERS[provider].create({ apiKey, model: model.id }),
+      provider: PROVIDERS[provider].create({ apiKey, accountId, model: model.id }),
       tileSize: tileset.tileSize,
       info: { category, connection, prompt },
       projectStyle,

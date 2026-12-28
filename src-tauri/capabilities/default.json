@@ -1,12 +1,16 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "プロジェクト保存用にアプリデータ領域と、利用者がダイアログで選んだ場所だけを読み書きする",
+  "description": "プロジェクト保存用にアプリデータ領域と、利用者がダイアログで選んだ場所だけを読み書きし、CORSに対応していないAIサービスだけを呼び出す",
   "windows": ["main"],
   "permissions": [
     "core:default",
     "dialog:allow-open",
     "dialog:allow-save",
+    {
+      "identifier": "http:default",
+      "allow": [{ "url": "https://api.cloudflare.com/client/v4/accounts/*" }]
+    },
     "fs:allow-read-file",
     "fs:allow-write-file",
     "fs:allow-read-dir",

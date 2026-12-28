@@ -25,7 +25,7 @@ type Props = { projectId: string; characterId: string }
 
 export const AnimatePage = ({ projectId, characterId }: Props) => {
   const { repository, animations, settings } = useRuntime()
-  const [{ provider, model: modelId, apiKey }] = useState(() => settings.load())
+  const [{ provider, model: modelId, apiKey, accountId }] = useState(() => settings.load())
   const model = selectModel({ provider, model: modelId })
   const { data, error, reload } = useLoad(
     useCallback(
@@ -87,7 +87,7 @@ export const AnimatePage = ({ projectId, characterId }: Props) => {
     instruction: string,
   ): Promise<void> =>
     start({
-      provider: PROVIDERS[provider].create({ apiKey, model: model.id }),
+      provider: PROVIDERS[provider].create({ apiKey, accountId, model: model.id }),
       animation,
       indexes,
       basePng,
