@@ -59,6 +59,7 @@ const toHttpError = async (response: Response): Promise<AppError> => {
   const parsed = errorBodySchema.safeParse(Array.isArray(body) ? body[0] : body)
   const detail = parsed.success ? parsed.data.error : undefined
   const { status } = response
+  const explanation = detail?.message ? `（${detail.message.slice(0, 300)}）` : ""
   if (status === 401 || detail?.details.some(({ reason }) => reason === "API_KEY_INVALID")) {
     return new AppError("ai-auth", "APIキーが正しくありません。設定画面で確認してください。")
   }
@@ -71,14 +72,20 @@ const toHttpError = async (response: Response): Promise<AppError> => {
   if (status === 429) {
     return new AppError(
       "ai-failed",
-      "Gemini APIの利用上限に達しました。時間をおくか、料金プランを確認してください。",
+      // 無料枠のキーでも接続確認は成功するため、画像生成に課金設定が必要なことをここで伝える。
+      `Gemini APIの利用上限に達しました。画像生成に無料枠はありません。Google AI Studioでキーのプロジェクトに課金を設定しているか確認してください。設定済みの場合は、時間をおいて再試行してください${explanation}。`,
+    )
+  }
+  if (status === 402) {
+    return new AppError(
+      "ai-failed",
+      "Gemini APIの前払い残高が不足しています。Google AI Studioで残高を追加してください。",
     )
   }
   if (status >= 500) {
     return new AppError("ai-failed", "Gemini APIが混み合っています。時間をおいて再試行してください。")
   }
-  const reason = detail?.message ? `（${detail.message.slice(0, 300)}）` : ""
-  return new AppError("ai-failed", `Gemini APIがリクエストを受け付けませんでした${reason}。`)
+  return new AppError("ai-failed", `Gemini APIがリクエストを受け付けませんでした${explanation}。`)
 }
 
 const extractImage = (body: unknown): Uint8Array<ArrayBuffer> => {

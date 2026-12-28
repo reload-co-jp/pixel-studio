@@ -98,7 +98,7 @@ export const SettingsPage = () => {
         <h2>AI Provider</h2>
         <p className={muted}>
           {provider.label}
-          を使います。生成時に、プロンプトと参考画像を送信します。利用料金はAPIキーの所有者に請求されます。
+          を使います。生成時に、プロンプトと参考画像を送信します。画像生成に無料枠はないため、APIキーのプロジェクトに課金の設定が必要です。利用料金はAPIキーの所有者に請求されます。
         </p>
         <label className={field}>
           モデル
